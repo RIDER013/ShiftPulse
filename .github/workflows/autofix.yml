@@ -1,0 +1,85 @@
+name: Kotlin AutoFix
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.kt"
+      - "**/*.kts"
+      - "**/*.java"
+      - "**/*.xml"
+      - "**/build.gradle*"
+      - "**/settings.gradle*"
+      - "gradle/**"
+      - "gradlew"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autofix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Apply configured Kotlin formatting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Gradle wrapper
+        id: gradle-check
+        shell: bash
+        run: |
+          if [[ -f ./gradlew ]]; then
+            chmod +x ./gradlew
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Gradle project yet; formatter setup will activate after the Android project is added."
+          fi
+
+      - name: Set up JDK 21
+        if: steps.gradle-check.outputs.available == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        if: steps.gradle-check.outputs.available == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run available formatter
+        if: steps.gradle-check.outputs.available == 'true'
+        shell: bash
+        run: |
+          TASKS="$(./gradlew tasks --all --no-daemon)"
+          RAN_FORMATTER=false
+
+          if grep -qE '(^|[[:space:]])spotlessApply([[:space:]]|$)' <<< "$TASKS"; then
+            ./gradlew spotlessApply --no-daemon
+            RAN_FORMATTER=true
+          fi
+
+          if grep -qE '(^|[[:space:]])ktlintFormat([[:space:]]|$)' <<< "$TASKS"; then
+            ./gradlew ktlintFormat --no-daemon
+            RAN_FORMATTER=true
+          fi
+
+          if [[ "$RAN_FORMATTER" == "false" ]]; then
+            echo "::notice::No Spotless or ktlint formatting task is configured. Add and configure one in the Android Gradle project to enable automatic formatting."
+          fi
+
+      - name: Report formatter changes
+        if: steps.gradle-check.outputs.available == 'true'
+        shell: bash
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::notice::Formatting changes were produced in the runner workspace. Review and apply them before merging."
+            git diff --stat
+          else
+            echo "No formatting changes."
+          fi
