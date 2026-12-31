@@ -51,6 +51,7 @@ private fun riderText(value: String, language: String): String {
         "Report verification" to "अहवाल पडताळणी",
         "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा",
         "Total complaints" to "एकूण तक्रारी",
+        "Close" to "बंद करा",
         "SCHEDULE PREVIEW" to "वेळापत्रक पूर्वदृश्य",
         "Published schedule • " to "प्रसिद्ध वेळापत्रक • ",
         "No confirmed schedule" to "पुष्टी केलेले वेळापत्रक नाही",
@@ -140,6 +141,7 @@ private fun riderText(value: String, language: String): String {
         "Report verification" to "रिपोर्ट सत्यापन",
         "Publish supply schedule" to "जल आपूर्ति समय-सारणी प्रकाशित करें",
         "Total complaints" to "कुल शिकायतें",
+        "Close" to "बंद करें",
         "SCHEDULE PREVIEW" to "समय-सारणी पूर्वावलोकन",
         "Published schedule • " to "प्रकाशित समय-सारणी • ",
         "No confirmed schedule" to "कोई पुष्टि की गई समय-सारणी नहीं",
@@ -430,7 +432,7 @@ private fun RiderWaterManagerApp() {
                             }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Enable notifications", language)) }
                         }
                         item { InfoCard(riderText("Pending cloud sync", language), pendingSyncCount.toString(), riderText("Items waiting for a secure network connection", language), language) }
-                        item { Text(riderText("Privacy • Help • About RIDER", language), fontSize = 12.sp) }
+                        item { TextButton(onClick = { dialog = "about" }) { Text(riderText("Privacy • Help • About RIDER", language)) } }
                     }
                     else -> {
                         item { Text(riderText("Admin dashboard", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
@@ -596,6 +598,26 @@ private fun RiderWaterManagerApp() {
                     }) { Text(riderText("Save schedule", language)) }
                 },
                 dismissButton = { TextButton(onClick = { dialog = "" }) { Text(riderText("Cancel", language)) } }
+            )
+        }
+
+        if (dialog == "about") {
+            AlertDialog(
+                onDismissRequest = { dialog = "" },
+                title = { Text("RIDER Water Manager") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Privacy")
+                        Text("Your complaints and community reports are stored on this device first. When Firebase is configured, the app syncs the required records to your project. Do not submit passwords or sensitive personal information in report descriptions.")
+                        Text("Help")
+                        Text("Use Schedule for published supply times, Community for resident reports, Complaints to track your issue, and Profile to change language, theme, and area.")
+                        Text("About")
+                        Text("RIDER Water Manager helps residents view supply announcements and report local water-service issues. Community reports are not official supply announcements.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { dialog = "" }) { Text(riderText("Close", language)) }
+                }
             )
         }
 
