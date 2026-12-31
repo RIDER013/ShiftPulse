@@ -191,7 +191,9 @@ jobs:
           private-key: ${{ secrets.RIDER_GITHUB_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Water-Manager-
-          permission-contents: read
+          permission-contents: write
+          permission-actions: write
+          permission-pull-requests: write
           permission-secrets: write
 
       - name: Ask Gemini Free Tier to diagnose and prepare a guarded patch
