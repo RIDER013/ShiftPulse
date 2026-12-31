@@ -86,6 +86,11 @@ jobs:
             fi
             exit 1
           fi
+          if keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
+            KEYSTORE_TYPE=JKS
+          else
+            KEYSTORE_TYPE=PKCS12
+          fi
           if ! keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" -alias "$RIDER_KEY_ALIAS" >/dev/null 2>&1; then
             echo "::error::RIDER_KEY_ALIAS does not match an entry in the production keystore."
             echo "::group::Available keystore aliases (no secret values)"
