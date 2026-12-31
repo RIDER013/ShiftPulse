@@ -72,14 +72,24 @@ jobs:
       - name: Decode Android release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.RIDER_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RIDER_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Missing RIDER_KEYSTORE_BASE64 repository secret."
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing Android release keystore secrets."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rider-upload-key.jks"
-          test -s "$RUNNER_TEMP/rider-upload-key.jks"
-          chmod 600 "$RUNNER_TEMP/rider-upload-key.jks"
+          KEYSTORE_FILE="$RUNNER_TEMP/rider-upload-key.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          if keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
+            echo "RIDER_KEYSTORE_TYPE=JKS" >> "$GITHUB_ENV"
+          elif keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
+            echo "RIDER_KEYSTORE_TYPE=PKCS12" >> "$GITHUB_ENV"
+          else
+            echo "::error::The keystore could not be opened as JKS or PKCS12. Check the uploaded keystore and password."
+            exit 1
+          fi
 
       - name: Assemble signed release APK
         env:
