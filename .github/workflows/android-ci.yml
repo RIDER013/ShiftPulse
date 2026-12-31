@@ -1,0 +1,211 @@
+name: Android CI
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Build, test, sign and launch app
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Bootstrap Gradle distribution
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --no-daemon --gradle-version 8.13 --distribution-type bin
+      - name: Make Gradle Wrapper executable
+        run: chmod +x ./gradlew
+      - name: Run unit tests
+        env:
+          RIDER_FIREBASE_API_KEY: ${{ secrets.RIDER_FIREBASE_API_KEY }}
+          RIDER_FIREBASE_APP_ID: ${{ secrets.RIDER_FIREBASE_APP_ID }}
+          RIDER_FIREBASE_PROJECT_ID: ${{ secrets.RIDER_FIREBASE_PROJECT_ID }}
+          RIDER_FIREBASE_SENDER_ID: ${{ secrets.RIDER_FIREBASE_MESSAGING_SENDER_ID }}
+        run: ./gradlew --no-daemon --warning-mode all :app:testDebugUnitTest
+      - name: Run Android lint
+        run: ./gradlew --no-daemon --warning-mode all :app:lintRelease
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon --warning-mode all :app:assembleDebug
+      - name: Prepare release signing inputs
+        shell: bash
+        env:
+          RIDER_KEYSTORE_BASE64: ${{ secrets.RIDER_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          set +x
+          KEYSTORE="$RUNNER_TEMP/rider-release-keystore"
+          printf '%s' "$RIDER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          # Determine the keystore container type only; password and alias validation
+          # belongs to the separate Keystore Quick Check workflow.
+          if head -c 4 "$KEYSTORE" | od -An -tx1 | tr -d ' \n' | grep -qi '^feedfeed$'; then
+            KEYSTORE_TYPE=JKS
+          else
+            KEYSTORE_TYPE=PKCS12
+          fi
+          {
+            echo "RIDER_KEYSTORE_FILE=$KEYSTORE"
+            echo "RIDER_KEYSTORE_TYPE=$KEYSTORE_TYPE"
+          } >> "$GITHUB_ENV"
+      - name: Assemble signed release APK
+        env:
+          RIDER_FIREBASE_API_KEY: ${{ secrets.RIDER_FIREBASE_API_KEY }}
+          RIDER_FIREBASE_APP_ID: ${{ secrets.RIDER_FIREBASE_APP_ID }}
+          RIDER_FIREBASE_PROJECT_ID: ${{ secrets.RIDER_FIREBASE_PROJECT_ID }}
+          RIDER_FIREBASE_SENDER_ID: ${{ secrets.RIDER_FIREBASE_MESSAGING_SENDER_ID }}
+          RIDER_KEYSTORE_PASSWORD: ${{ secrets.RIDER_KEYSTORE_PASSWORD }}
+          RIDER_KEY_ALIAS: ${{ secrets.RIDER_KEY_ALIAS }}
+          RIDER_KEY_PASSWORD: ${{ secrets.RIDER_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --warning-mode all :app:assembleRelease
+      - name: Verify signed release APK and package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -s "$APK"
+          test -s "$DEBUG_APK"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          DEBUG_CERT="$("$APKSIGNER" verify --verbose --print-certs "$DEBUG_APK" | awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          RELEASE_CERT="$("$APKSIGNER" verify --verbose --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          test -n "$DEBUG_CERT"
+          test -n "$RELEASE_CERT"
+          if [ "$DEBUG_CERT" = "$RELEASE_CERT" ]; then
+            echo "::error::Release APK is signed with the Android debug certificate."
+            exit 1
+          fi
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.rider.watermanager'"
+          printf '%s\n' "$BADGING" | grep -F "sdkVersion:'24'"
+          printf '%s\n' "$BADGING" | grep -F "targetSdkVersion:'36'"
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Start ADB server before emulator boot
+        run: |
+          ADB_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools/adb"
+          test -x "$ADB_PATH"
+          "$ADB_PATH" start-server
+      - name: Run instrumentation tests and launch release APK on emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
+          script: |
+            ./gradlew --no-daemon --warning-mode all :app:connectedDebugAndroidTest
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb shell monkey -p com.rider.watermanager 1
+            sleep 5
+            adb shell pidof com.rider.watermanager
+      - name: Package marketplace source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output=rider-water-manager-source.zip HEAD
+          zip -q -u rider-water-manager-source.zip gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-water-manager-source
+          path: rider-water-manager-source.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-water-manager-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-water-manager-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  compatibility:
+    name: Android API ${{ matrix.api-level }} compatibility
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        api-level: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Bootstrap Gradle distribution
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --no-daemon --gradle-version 8.13 --distribution-type bin
+      - name: Make Gradle Wrapper executable
+        run: chmod +x ./gradlew
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Start ADB server before emulator boot
+        run: |
+          ADB_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools/adb"
+          test -x "$ADB_PATH"
+          "$ADB_PATH" start-server
+      - name: Run instrumentation suite on API ${{ matrix.api-level }}
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.api-level == 27 && 'default' || 'google_apis' }}
+          arch: x86_64
+          profile: pixel_2
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
+          script: ./gradlew --no-daemon --warning-mode all :app:connectedDebugAndroidTest
