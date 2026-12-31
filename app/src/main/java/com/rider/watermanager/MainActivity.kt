@@ -22,6 +22,33 @@ import com.rider.watermanager.data.*
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+private fun riderText(value: String, language: String): String {
+    if (language == "EN") return value
+    val mr = mapOf(
+        "Home" to "मुख्यपृष्ठ", "Schedule" to "वेळापत्रक", "Community" to "समुदाय",
+        "Complaints" to "तक्रारी", "Profile" to "प्रोफाइल", "Admin" to "प्रशासन",
+        "Water supply" to "पाणीपुरवठा", "Supply schedule" to "पुरवठा वेळापत्रक",
+        "Community reports" to "समुदाय अहवाल", "Profile & settings" to "प्रोफाइल आणि सेटिंग्ज",
+        "Admin dashboard" to "प्रशासक डॅशबोर्ड", "New complaint" to "नवीन तक्रार",
+        "No complaints" to "तक्रारी नाहीत", "Dark theme" to "डार्क थीम",
+        "Language" to "भाषा", "Change area" to "परिसर बदला",
+        "Report a water issue" to "पाणी समस्येची तक्रार करा",
+        "Share a community report" to "समुदाय अहवाल शेअर करा"
+    )
+    val hi = mapOf(
+        "Home" to "होम", "Schedule" to "समय-सारणी", "Community" to "समुदाय",
+        "Complaints" to "शिकायतें", "Profile" to "प्रोफ़ाइल", "Admin" to "एडमिन",
+        "Water supply" to "जल आपूर्ति", "Supply schedule" to "आपूर्ति समय-सारणी",
+        "Community reports" to "सामुदायिक रिपोर्ट", "Profile & settings" to "प्रोफ़ाइल और सेटिंग्स",
+        "Admin dashboard" to "एडमिन डैशबोर्ड", "New complaint" to "नई शिकायत",
+        "No complaints" to "कोई शिकायत नहीं", "Dark theme" to "डार्क थीम",
+        "Language" to "भाषा", "Change area" to "क्षेत्र बदलें",
+        "Report a water issue" to "पानी की समस्या दर्ज करें",
+        "Share a community report" to "सामुदायिक रिपोर्ट साझा करें"
+    )
+    return (if (language == "MR") mr else hi)[value] ?: value
+}
+
 private val RiderBlue = androidx.compose.ui.graphics.Color(0xFF0A2540)
 private val RiderAqua = androidx.compose.ui.graphics.Color(0xFF00B4D8)
 
@@ -87,7 +114,7 @@ private fun RiderWaterManagerApp() {
             },
             bottomBar = {
                 NavigationBar {
-                    val labels = listOf("Home", "Schedule", "Community", "Complaints", "Profile", "Admin")
+                    val labels = listOf("Home", "Schedule", "Community", "Complaints", "Profile", "Admin").map { riderText(it, language) }
                     val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.Groups, Icons.Default.ReportProblem, Icons.Default.Person, Icons.Default.AdminPanelSettings)
                     labels.forEachIndexed { index, label ->
                         NavigationBarItem(selected = tab == index, onClick = { tab = index }, icon = { Icon(icons[index], label) }, label = { Text(label, fontSize = 9.sp) })
@@ -110,7 +137,7 @@ private fun RiderWaterManagerApp() {
                 }
                 when (tab) {
                     0 -> {
-                        item { Text("Water supply", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Water supply", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item {
                             Card(colors = CardDefaults.cardColors(containerColor = RiderBlue), shape = RoundedCornerShape(22.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -127,7 +154,7 @@ private fun RiderWaterManagerApp() {
                         items(complaints.take(3), key = { it.id }) { ComplaintCard(it) }
                     }
                     1 -> {
-                        item { Text("Supply schedule", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Supply schedule", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Text("Official supply announcements for " + area, fontSize = 12.sp) }
                         if (supplyEvents.isEmpty()) {
                             item { EmptyCard("No official schedule published", "The local sample schedule is not a confirmed supply announcement.") }
@@ -142,7 +169,7 @@ private fun RiderWaterManagerApp() {
                         }
                     }
                     2 -> {
-                        item { Text("Community reports", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Community reports", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Text("Resident-submitted information. It is not an official supply announcement.", fontSize = 12.sp) }
                         item { Button(onClick = { category = "Low water pressure"; description = ""; dialog = "report" }, modifier = Modifier.fillMaxWidth()) { Text("＋ Submit report") } }
                         if (reports.isEmpty()) item { EmptyCard("No reports yet", "Reports you submit will be saved on this device.") }
@@ -161,23 +188,23 @@ private fun RiderWaterManagerApp() {
                         }
                     }
                     3 -> {
-                        item { Text("Complaints", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Complaints", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Button(onClick = { category = "No water supply"; description = ""; dialog = "complaint" }, modifier = Modifier.fillMaxWidth()) { Text("＋ New complaint") } }
                         if (complaints.isEmpty()) item { EmptyCard("No complaints", "New complaints will appear here with a tracking ID.") }
                         items(complaints, key = { it.id }) { ComplaintCard(it) }
                     }
                     4 -> {
-                        item { Text("Profile & settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Profile & settings", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { InfoCard("Current area", area, "Tap to switch area") }
                         item { OutlinedButton(onClick = { area = if (area.endsWith("W4")) "Surgana • W2" else "Surgana • W4" }, modifier = Modifier.fillMaxWidth()) { Text("Change area") } }
-                        item { Row(verticalAlignment = Alignment.CenterVertically) { Text("Dark theme", Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
-                        item { Text("Language", fontWeight = FontWeight.Bold) }
+                        item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
+                        item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
                         item { Text("Language selection is saved. Full translations are being added in a later implementation pass.", fontSize = 11.sp) }
                         item { Text("Privacy • Help • About RIDER", fontSize = 12.sp) }
                     }
                     else -> {
-                        item { Text("Admin dashboard", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                        item { Text(riderText("Admin dashboard", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Text("Local demo admin mode. Secure admin access will require Firebase setup and role rules.", fontSize = 12.sp) }
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
