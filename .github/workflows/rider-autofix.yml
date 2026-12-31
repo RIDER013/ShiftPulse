@@ -192,6 +192,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: Water-Manager-
           permission-contents: read
+          permission-secrets: write
 
       - name: Ask Gemini Free Tier to diagnose and prepare a guarded patch
         id: gemini
