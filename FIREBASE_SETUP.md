@@ -26,4 +26,8 @@ Deploy the repository's `firestore.rules` file before enabling cloud writes. Rev
 Enable Firebase Cloud Messaging and send messages to the app's registration tokens from a trusted server. Android 13+ requires the user to grant notification permission before notifications can be displayed. Do not send private resident data in notification payloads.
 
 ## Offline behavior
-Resident complaints and community reports are first stored in the local Room database and a durable sync queue. WorkManager attempts cloud delivery when network connectivity is available and Firebase is configured. Failed deliveries remain queued for retry.
+Resident complaints and community reports are first stored in the local Room database and a durable sync queue. Admin complaint-status changes, community-report verification/confirmations, and supply schedule publishing are also queued locally. WorkManager attempts delivery when network connectivity is available and Firebase is configured. Failed deliveries remain queued for retry.
+
+For queued administrator operations, keep the administrator signed in until the pending sync count reaches zero. The app does not store administrator passwords for background retries. If the administrator signs out first, protected admin operations will remain pending until an authorized administrator signs in again and sync is retried.
+
+The first app launch registers the current FCM token in `deviceTokens`. Actual push delivery still requires a trusted server or Cloud Function to send messages to those tokens; the Android app does not send privileged FCM messages itself.
