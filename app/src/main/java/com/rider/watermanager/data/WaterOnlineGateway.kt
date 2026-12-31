@@ -27,6 +27,10 @@ class WaterOnlineGateway(context: Context) {
         }
     }
 
+    fun signOut() {
+        auth?.signOut()
+    }
+
     private suspend fun requireUserId(): String {
         val instance = auth ?: error("Firebase is not configured. Offline mode is active.")
         val current = instance.currentUser
