@@ -23,9 +23,15 @@ class WaterOnlineGateway(context: Context) {
         val instance = auth ?: error("Firebase is not configured. Offline mode is active.")
         val user = instance.signInWithEmailAndPassword(email, password).await().user
             ?: error("Administrator sign-in failed.")
-        val claims = user.getIdToken(true).await().claims
-        check(claims["admin"] == true) {
-            "This account is not authorized as an administrator."
+        val claims = try {
+            user.getIdToken(true).await().claims
+        } catch (error: Exception) {
+            instance.signOut()
+            throw error
+        }
+        if (claims["admin"] != true) {
+            instance.signOut()
+            error("This account is not authorized as an administrator.")
         }
     }
 
