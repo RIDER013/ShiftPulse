@@ -22,11 +22,20 @@ class WaterOnlineGateway(context: Context) {
         instance.signInWithEmailAndPassword(email, password).await()
     }
 
+    private suspend fun requireUserId(): String {
+        val instance = auth ?: error("Firebase is not configured. Offline mode is active.")
+        val current = instance.currentUser
+        return current?.uid ?: instance.signInAnonymously().await().user?.uid
+            ?: error("Could not create a resident session.")
+    }
+
     suspend fun submitComplaint(item: ComplaintEntity) {
         val store = firestore ?: error("Firebase is not configured. Complaint is saved offline.")
+        val userId = requireUserId()
         store.collection("complaints").document(item.id).set(
             mapOf(
                 "id" to item.id,
+                "userId" to userId,
                 "category" to item.category,
                 "description" to item.description,
                 "area" to item.area,
@@ -38,9 +47,11 @@ class WaterOnlineGateway(context: Context) {
 
     suspend fun submitCommunityReport(item: CommunityReportEntity) {
         val store = firestore ?: error("Firebase is not configured. Report is saved offline.")
+        val userId = requireUserId()
         store.collection("communityReports").document(item.id).set(
             mapOf(
                 "id" to item.id,
+                "userId" to userId,
                 "category" to item.category,
                 "description" to item.description,
                 "area" to item.area,
