@@ -50,6 +50,9 @@ class WaterSyncWorker(
                             queued.targetId ?: queued.id,
                             queued.value?.toBooleanStrictOrNull() ?: error("Missing report verification value")
                         )
+                        "report_confirm" -> gateway.confirmCommunityReport(
+                            queued.targetId ?: queued.id
+                        )
                         "supply" -> gateway.publishSupply(
                             SupplyEventEntity(
                                 id = queued.id,
