@@ -1,8 +1,14 @@
 package com.rider.watermanager
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,6 +72,9 @@ private fun RiderWaterManagerApp() {
     val dao = remember { WaterDatabase.get(context).waterDao() }
     val online = remember { WaterOnlineGateway(context) }
     val scope = rememberCoroutineScope()
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notice = if (granted) "Notifications enabled." else "Notification permission was not granted."
+    }
     val complaints by dao.observeComplaints().collectAsState(initial = emptyList())
     val reports by dao.observeReports().collectAsState(initial = emptyList())
     val pendingSyncCount by dao.observePendingSyncCount().collectAsState(initial = 0)
@@ -208,6 +217,19 @@ private fun RiderWaterManagerApp() {
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
                         item { Text("Language selection is saved. Full translations are being added in a later implementation pass.", fontSize = 11.sp) }
+                        item {
+                            OutlinedButton(onClick = {
+                                if (Build.VERSION.SDK_INT >= 33) {
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                                        notice = "Notifications are already enabled."
+                                    } else {
+                                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                } else {
+                                    notice = "Notifications are supported on this Android version."
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Enable notifications") }
+                        }
                         item { InfoCard("Pending cloud sync", pendingSyncCount.toString(), "Items waiting for a secure network connection") }
                         item { Text("Privacy • Help • About RIDER", fontSize = 12.sp) }
                     }
