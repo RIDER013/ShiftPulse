@@ -17,9 +17,14 @@ class WaterOnlineGateway(context: Context) {
 
     fun isConfigured(): Boolean = configured
 
-    suspend fun signIn(email: String, password: String) {
+    suspend fun signInAdmin(email: String, password: String) {
         val instance = auth ?: error("Firebase is not configured. Offline mode is active.")
-        instance.signInWithEmailAndPassword(email, password).await()
+        val user = instance.signInWithEmailAndPassword(email, password).await().user
+            ?: error("Administrator sign-in failed.")
+        val claims = user.getIdToken(true).await().claims
+        check(claims["admin"] == true) {
+            "This account is not authorized as an administrator."
+        }
     }
 
     private suspend fun requireUserId(): String {
