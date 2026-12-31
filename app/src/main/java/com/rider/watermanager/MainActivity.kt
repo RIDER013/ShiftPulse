@@ -199,7 +199,7 @@ private fun RiderWaterManagerApp() {
                         item { Text(riderText("Community reports", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Text("Resident-submitted information. It is not an official supply announcement.", fontSize = 12.sp) }
                         item { Button(onClick = { category = "Low water pressure"; description = ""; dialog = "report" }, modifier = Modifier.fillMaxWidth()) { Text("＋ Submit report") } }
-                        if (reports.isEmpty()) item { EmptyCard("No reports yet", "Reports you submit will be saved on this device.") }
+                        if (reports.isEmpty()) item { EmptyCard("No reports yet", "Reports are saved offline first and synced when cloud setup is available.") }
                         items(reports, key = { it.id }) { report ->
                             Card {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -233,7 +233,7 @@ private fun RiderWaterManagerApp() {
                         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
-                        item { Text("Language selection is saved. Full translations are being added in a later implementation pass.", fontSize = 11.sp) }
+                        item { Text("Core screens are translated; some detailed messages may still appear in English.", fontSize = 11.sp) }
                         item {
                             OutlinedButton(onClick = {
                                 if (Build.VERSION.SDK_INT >= 33) {
@@ -252,7 +252,7 @@ private fun RiderWaterManagerApp() {
                     }
                     else -> {
                         item { Text(riderText("Admin dashboard", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { Text("Local demo admin mode. Secure admin access will require Firebase setup and role rules.", fontSize = 12.sp) }
+                        item { Text("Administrator access is protected by Firebase email sign-in and the admin custom claim.", fontSize = 12.sp) }
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (adminMode) "Administrator authenticated" else "Administrator access", Modifier.weight(1f))
