@@ -50,6 +50,7 @@ private fun riderText(value: String, language: String): String {
         "Complaint management" to "तक्रार व्यवस्थापन",
         "Report verification" to "अहवाल पडताळणी",
         "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा",
+        "Total complaints" to "एकूण तक्रारी",
         "SCHEDULE PREVIEW" to "वेळापत्रक पूर्वदृश्य",
         "Published schedule • " to "प्रसिद्ध वेळापत्रक • ",
         "No confirmed schedule" to "पुष्टी केलेले वेळापत्रक नाही",
@@ -138,6 +139,7 @@ private fun riderText(value: String, language: String): String {
         "Complaint management" to "शिकायत प्रबंधन",
         "Report verification" to "रिपोर्ट सत्यापन",
         "Publish supply schedule" to "जल आपूर्ति समय-सारणी प्रकाशित करें",
+        "Total complaints" to "कुल शिकायतें",
         "SCHEDULE PREVIEW" to "समय-सारणी पूर्वावलोकन",
         "Published schedule • " to "प्रकाशित समय-सारणी • ",
         "No confirmed schedule" to "कोई पुष्टि की गई समय-सारणी नहीं",
@@ -414,7 +416,6 @@ private fun RiderWaterManagerApp() {
                         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
-                        item { Text(riderText("Core screens are translated; some detailed messages may still appear in English.", language), fontSize = 11.sp) }
                         item {
                             OutlinedButton(onClick = {
                                 if (Build.VERSION.SDK_INT >= 33) {
@@ -514,10 +515,10 @@ private fun RiderWaterManagerApp() {
                         Text("Category", fontWeight = FontWeight.SemiBold)
                         var expanded by remember { mutableStateOf(false) }
                         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                            OutlinedTextField(value = category, onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) })
+                            OutlinedTextField(value = riderText(category, language), onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) })
                             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                 (if (isComplaint) listOf("No water supply", "Low water pressure", "Pipeline leakage", "Water quality", "Other") else listOf("Low water pressure", "Pipeline leakage", "Water quality concern", "Supply timing", "Other")).forEach { option ->
-                                    DropdownMenuItem(text = { Text(option) }, onClick = { category = option; expanded = false })
+                                    DropdownMenuItem(text = { Text(riderText(option, language)) }, onClick = { category = option; expanded = false })
                                 }
                             }
                         }
