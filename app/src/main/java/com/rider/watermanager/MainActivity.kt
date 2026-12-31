@@ -72,6 +72,7 @@ private fun RiderWaterManagerApp() {
     val dao = remember { WaterDatabase.get(context).waterDao() }
     val online = remember { WaterOnlineGateway(context) }
     val scope = rememberCoroutineScope()
+    var notice by remember { mutableStateOf("") }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notice = if (granted) "Notifications enabled." else "Notification permission was not granted."
     }
@@ -85,7 +86,6 @@ private fun RiderWaterManagerApp() {
     var language by remember { mutableStateOf("EN") }
     var adminMode by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("No water supply") }
     var description by remember { mutableStateOf("") }
     var adminEmail by remember { mutableStateOf("") }
