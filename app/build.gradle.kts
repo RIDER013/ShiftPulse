@@ -22,10 +22,11 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "1.1.0"
-        buildConfigField("String", "FIREBASE_API_KEY", "\"${providers.gradleProperty("RIDER_FIREBASE_API_KEY").orElse(providers.environmentVariable("RIDER_FIREBASE_API_KEY").orElse(""))}\"")
-        buildConfigField("String", "FIREBASE_APP_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_APP_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_APP_ID").orElse(""))}\"")
-        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_PROJECT_ID").orElse(""))}\"")
-        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_SENDER_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_SENDER_ID").orElse(""))}\"")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "FIREBASE_API_KEY", "\"\${providers.gradleProperty("RIDER_FIREBASE_API_KEY").orElse(providers.environmentVariable("RIDER_FIREBASE_API_KEY").orElse(""))}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"\${providers.gradleProperty("RIDER_FIREBASE_APP_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_APP_ID").orElse(""))}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"\${providers.gradleProperty("RIDER_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_PROJECT_ID").orElse(""))}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"\${providers.gradleProperty("RIDER_FIREBASE_SENDER_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_SENDER_ID").orElse(""))}\"")
     }
 
     signingConfigs {
@@ -79,6 +80,10 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
