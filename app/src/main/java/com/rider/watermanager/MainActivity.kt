@@ -192,8 +192,20 @@ private fun RiderWaterManagerApp() {
                                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                                     Text("SCHEDULE PREVIEW", color = RiderAqua, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     Spacer(Modifier.height(12.dp))
-                                    Text("6:30 AM – 8:00 AM", color = androidx.compose.ui.graphics.Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                                    Text("Planned supply window • not live status", color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
+                                    val nextSupply = supplyEvents.firstOrNull()
+                                    if (nextSupply != null) {
+                                        Text(
+                                            java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)) +
+                                                " – " + java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.endsAt)),
+                                            color = androidx.compose.ui.graphics.Color.White,
+                                            fontSize = 25.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text("Published schedule • " + java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
+                                    } else {
+                                        Text("No confirmed schedule", color = androidx.compose.ui.graphics.Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Text("No official supply time has been published for this area.", color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
+                                    }
                                 }
                             }
                         }
