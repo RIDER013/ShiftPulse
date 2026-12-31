@@ -76,7 +76,7 @@ jobs:
           set -e
           if [ "$KEYSTORE_STATUS" -ne 0 ]; then
             echo "::error::Release keystore validation failed. Keytool diagnostic follows; secret values are not printed."
-            printf '%s\\n' "$KEYSTORE_DIAGNOSTIC" | sed -E 's/(password|storepass)[=: ]+[^ ]+/\\1=[REDACTED]/Ig'
+            printf '%s\n' "$KEYSTORE_DIAGNOSTIC" | sed -E 's/(password|storepass)[=: ]+[^ ]+/\1=[REDACTED]/Ig'
             if printf '%s' "$KEYSTORE_DIAGNOSTIC" | grep -qi 'Invalid keystore format'; then
               echo "::error::Decoded keystore is not a readable JKS/PKCS12 keystore (invalid format or wrong file content)."
             elif printf '%s' "$KEYSTORE_DIAGNOSTIC" | grep -Eqi 'tampered with|password was incorrect|UnrecoverableKeyException'; then
