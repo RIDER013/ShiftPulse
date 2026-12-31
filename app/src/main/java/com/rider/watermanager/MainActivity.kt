@@ -107,7 +107,16 @@ private fun riderText(value: String, language: String): String {
         "Water quality concern" to "पाण्याच्या गुणवत्तेची समस्या",
         "Supply timing" to "पुरवठ्याची वेळ",
         "Other" to "इतर",
-        "Community report" to "समुदाय अहवाल"
+        "Community report" to "समुदाय अहवाल",
+        "Resident-submitted information. It is not an official supply announcement." to "रहिवाशांनी दिलेली माहिती. ही अधिकृत पाणीपुरवठा सूचना नाही.",
+        "Items waiting for a secure network connection" to "सुरक्षित नेटवर्कची वाट पाहणाऱ्या नोंदी",
+        "Privacy • Help • About RIDER" to "गोपनीयता • मदत • RIDER बद्दल",
+        "Administrator access is protected by Firebase email sign-in and the admin custom claim." to "प्रशासक प्रवेश Firebase ईमेल लॉगिन आणि admin custom claim द्वारे सुरक्षित आहे.",
+        "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा",
+        "Area: " to "परिसर: ",
+        "Signing in…" to "लॉगिन होत आहे…",
+        "Report a water issue" to "पाण्याच्या समस्येची तक्रार करा",
+        "Share a community report" to "समुदाय अहवाल शेअर करा"
     )
     val hi = mapOf(
         "Home" to "होम", "Schedule" to "समय-सारणी", "Community" to "समुदाय",
@@ -186,7 +195,16 @@ private fun riderText(value: String, language: String): String {
         "Water quality concern" to "पानी की गुणवत्ता की समस्या",
         "Supply timing" to "आपूर्ति का समय",
         "Other" to "अन्य",
-        "Community report" to "सामुदायिक रिपोर्ट"
+        "Community report" to "सामुदायिक रिपोर्ट",
+        "Resident-submitted information. It is not an official supply announcement." to "निवासियों द्वारा दी गई जानकारी। यह आधिकारिक जल आपूर्ति सूचना नहीं है।",
+        "Items waiting for a secure network connection" to "सुरक्षित नेटवर्क की प्रतीक्षा में आइटम",
+        "Privacy • Help • About RIDER" to "गोपनीयता • सहायता • RIDER के बारे में",
+        "Administrator access is protected by Firebase email sign-in and the admin custom claim." to "एडमिन एक्सेस Firebase ईमेल लॉगिन और admin custom claim से सुरक्षित है।",
+        "Publish supply schedule" to "जल आपूर्ति समय-सारणी प्रकाशित करें",
+        "Area: " to "क्षेत्र: ",
+        "Signing in…" to "लॉगिन हो रहा है…",
+        "Report a water issue" to "पानी की समस्या की शिकायत करें",
+        "Share a community report" to "सामुदायिक रिपोर्ट साझा करें"
     )
     return (if (language == "MR") mr else hi)[value] ?: value
 }
@@ -323,7 +341,7 @@ private fun RiderWaterManagerApp() {
                                         )
                                         Text(riderText("Published schedule • ", language) + java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
                                     } else {
-                                        Text("No confirmed schedule", color = androidx.compose.ui.graphics.Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Text(riderText("No confirmed schedule", language), color = androidx.compose.ui.graphics.Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                         Text(riderText("No official supply time has been published for this area.", language), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
                                     }
                                 }
@@ -351,7 +369,7 @@ private fun RiderWaterManagerApp() {
                     }
                     2 -> {
                         item { Text(riderText("Community reports", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { Text("Resident-submitted information. It is not an official supply announcement.", fontSize = 12.sp) }
+                        item { Text(riderText("Resident-submitted information. It is not an official supply announcement.", language), fontSize = 12.sp) }
                         item { Button(onClick = { category = "Low water pressure"; description = ""; dialog = "report" }, modifier = Modifier.fillMaxWidth()) { Text("＋ " + riderText("Submit report", language)) } }
                         if (reports.isEmpty()) item { EmptyCard("No reports yet", "Reports are saved offline first and synced when cloud setup is available.") }
                         items(reports, key = { it.id }) { report ->
@@ -410,14 +428,14 @@ private fun RiderWaterManagerApp() {
                             }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Enable notifications", language)) }
                         }
                         item { InfoCard(riderText("Pending cloud sync", language), pendingSyncCount.toString(), "Items waiting for a secure network connection") }
-                        item { Text("Privacy • Help • About RIDER", fontSize = 12.sp) }
+                        item { Text(riderText("Privacy • Help • About RIDER", language), fontSize = 12.sp) }
                     }
                     else -> {
                         item { Text(riderText("Admin dashboard", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { Text("Administrator access is protected by Firebase email sign-in and the admin custom claim.", fontSize = 12.sp) }
+                        item { Text(riderText("Administrator access is protected by Firebase email sign-in and the admin custom claim.", language), fontSize = 12.sp) }
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (adminMode) "Administrator authenticated" else "Administrator access", Modifier.weight(1f))
+                                Text(riderText(if (adminMode) "Administrator authenticated" else "Administrator access", language), Modifier.weight(1f))
                                 if (adminMode) TextButton(onClick = { online.signOut(); adminMode = false; notice = "Administrator signed out." }) { Text(riderText("Sign out", language)) }
                                 else Button(onClick = { dialog = "admin_login" }) { Text(riderText("Sign in", language)) }
                             }
@@ -448,7 +466,7 @@ private fun RiderWaterManagerApp() {
                                                         WaterSyncScheduler.enqueue(context)
                                                         notice = "Updated " + c.id + " locally; cloud sync queued."
                                                     }
-                                                }) { Text(status, fontSize = 10.sp) }
+                                                }) { Text(riderText(status, language), fontSize = 10.sp) }
                                             }
                                         }
                                     }
@@ -489,7 +507,7 @@ private fun RiderWaterManagerApp() {
             val isComplaint = dialog == "complaint"
             AlertDialog(
                 onDismissRequest = { dialog = "" },
-                title = { Text(if (isComplaint) "New complaint" else "Community report") },
+                title = { Text(riderText(if (isComplaint) "New complaint" else "Community report", language)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Category", fontWeight = FontWeight.SemiBold)
@@ -534,10 +552,10 @@ private fun RiderWaterManagerApp() {
         if (dialog == "supply") {
             AlertDialog(
                 onDismissRequest = { dialog = "" },
-                title = { Text("Publish supply schedule") },
+                title = { Text(riderText("Publish supply schedule", language)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Area: " + area, fontSize = 12.sp)
+                        Text(riderText("Area: ", language) + area, fontSize = 12.sp)
                         OutlinedTextField(value = supplyDate, onValueChange = { supplyDate = it }, label = { Text(riderText("Date (yyyy-MM-dd)", language)) }, singleLine = true)
                         OutlinedTextField(value = supplyStart, onValueChange = { supplyStart = it }, label = { Text(riderText("Start time (HH:mm)", language)) }, singleLine = true)
                         OutlinedTextField(value = supplyEnd, onValueChange = { supplyEnd = it }, label = { Text(riderText("End time (HH:mm)", language)) }, singleLine = true)
@@ -599,7 +617,7 @@ private fun RiderWaterManagerApp() {
                             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
                         )
                         if (adminMessage.isNotBlank()) Text(adminMessage, color = MaterialTheme.colorScheme.error)
-                        Text("Only Firebase accounts with the admin custom claim can access these controls.", fontSize = 11.sp)
+                        Text(riderText("Only Firebase accounts with the admin custom claim can access these controls.", language), fontSize = 11.sp)
                     }
                 },
                 confirmButton = {
@@ -619,7 +637,7 @@ private fun RiderWaterManagerApp() {
                                 adminBusy = false
                             }
                         }
-                    }) { Text(if (adminBusy) "Signing in…" else "Sign in") }
+                    }) { Text(riderText(if (adminBusy) "Signing in…" else "Sign in", language)) }
                 },
                 dismissButton = { TextButton(enabled = !adminBusy, onClick = { dialog = "" }) { Text(riderText("Cancel", language)) } }
             )
