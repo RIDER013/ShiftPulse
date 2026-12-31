@@ -64,6 +64,7 @@ class WaterOnlineGateway(context: Context) {
 
     suspend fun confirmCommunityReport(id: String) {
         val store = firestore ?: error("Firebase is not configured.")
+        requireUserId()
         store.collection("communityReports").document(id)
             .update("confirmations", FieldValue.increment(1))
             .await()
