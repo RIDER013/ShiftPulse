@@ -308,14 +308,18 @@ DIAGNOSTIC LOGS:
                 detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
                 if exc.code not in {429, 500, 502, 503, 504}:
                     raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail}")
+                if retry_number >= 8:
+                    raise RuntimeError(f"Gemini API HTTP {exc.code} persisted after 8 bounded retries: {detail}")
                 delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
                 retry_number += 1
-                print(f"Gemini API HTTP {exc.code}; retry {retry_number} in {delay}s.")
+                print(f"Gemini API HTTP {exc.code}; retry {retry_number}/8 in {delay}s.", flush=True)
                 time.sleep(delay)
             except (urllib.error.URLError, TimeoutError) as exc:
+                if retry_number >= 8:
+                    raise RuntimeError(f"Gemini API network/timeout failure persisted after 8 bounded retries: {type(exc).__name__}")
                 delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
                 retry_number += 1
-                print(f"Gemini API network/timeout error; retry {retry_number} in {delay}s: {type(exc).__name__}.")
+                print(f"Gemini API network/timeout error; retry {retry_number}/8 in {delay}s: {type(exc).__name__}.", flush=True)
                 time.sleep(delay)
         candidates = (result or {}).get("candidates", [])
         if not candidates:
@@ -398,14 +402,18 @@ DIAGNOSTIC LOGS:
                 detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
                 if exc.code not in {429, 500, 502, 503, 504}:
                     raise RuntimeError(f"Gemini re-review API HTTP {exc.code}: {detail}")
+                if retry_number >= 8:
+                    raise RuntimeError(f"Gemini re-review HTTP {exc.code} persisted after 8 bounded retries: {detail}")
                 delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
                 retry_number += 1
-                print(f"Gemini re-review HTTP {exc.code}; retry {retry_number} in {delay}s.")
+                print(f"Gemini re-review HTTP {exc.code}; retry {retry_number}/8 in {delay}s.", flush=True)
                 time.sleep(delay)
             except (urllib.error.URLError, TimeoutError) as exc:
+                if retry_number >= 8:
+                    raise RuntimeError(f"Gemini re-review network/timeout failure persisted after 8 bounded retries: {type(exc).__name__}")
                 delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
                 retry_number += 1
-                print(f"Gemini re-review network/timeout error; retry {retry_number} in {delay}s: {type(exc).__name__}.")
+                print(f"Gemini re-review network/timeout error; retry {retry_number}/8 in {delay}s: {type(exc).__name__}.", flush=True)
                 time.sleep(delay)
         retry_candidates = (retry_result or {}).get("candidates", [])
         if not retry_candidates:
