@@ -30,6 +30,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Bootstrap Gradle distribution
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --no-daemon --gradle-version 8.13 --distribution-type bin
       - name: Make Gradle Wrapper executable
         run: chmod +x ./gradlew
       - name: Run unit tests
@@ -144,7 +150,11 @@ jobs:
             sleep 5
             adb shell pidof com.rider.watermanager
       - name: Package marketplace source ZIP
-        run: git archive --format=zip --output=rider-water-manager-source.zip HEAD
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output=rider-water-manager-source.zip HEAD
+          zip -q -u rider-water-manager-source.zip gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
         with:
@@ -184,6 +194,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Bootstrap Gradle distribution
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --no-daemon --gradle-version 8.13 --distribution-type bin
       - name: Make Gradle Wrapper executable
         run: chmod +x ./gradlew
       - name: Enable KVM group permissions
