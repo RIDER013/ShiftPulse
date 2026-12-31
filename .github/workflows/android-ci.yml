@@ -46,6 +46,11 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Run unit tests, lint, and assemble APK
+        env:
+          RIDER_FIREBASE_API_KEY: ${{ secrets.RIDER_FIREBASE_API_KEY }}
+          RIDER_FIREBASE_APP_ID: ${{ secrets.RIDER_FIREBASE_APP_ID }}
+          RIDER_FIREBASE_PROJECT_ID: ${{ secrets.RIDER_FIREBASE_PROJECT_ID }}
+          RIDER_FIREBASE_SENDER_ID: ${{ secrets.RIDER_FIREBASE_SENDER_ID }}
         run: gradle testDebugUnitTest lintDebug assembleDebug --no-daemon
 
       - name: Upload debug APK
