@@ -350,7 +350,7 @@ private fun RiderWaterManagerApp() {
                         item { Button(onClick = { tab = 3; dialog = "complaint" }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Report a water issue", language)) } }
                         item { OutlinedButton(onClick = { tab = 2; dialog = "report" }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Share a community report", language)) } }
                         item { Text(riderText("Your recent complaints", language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                        items(complaints.take(3), key = { it.id }) { ComplaintCard(it) }
+                        items(complaints.take(3), key = { it.id }) { ComplaintCard(it, language) }
                     }
                     1 -> {
                         item { Text(riderText("Supply schedule", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
@@ -375,8 +375,8 @@ private fun RiderWaterManagerApp() {
                         items(reports, key = { it.id }) { report ->
                             Card {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                    Text(report.category, fontWeight = FontWeight.Bold)
-                                    Text(report.area + " • " + if (report.verified) "Admin verified" else "Resident report", fontSize = 11.sp)
+                                    Text(riderText(report.category, language), fontWeight = FontWeight.Bold)
+                                    Text(report.area + " • " + riderText(if (report.verified) "Admin verified" else "Resident report", language), fontSize = 11.sp)
                                     if (report.description.isNotBlank()) Text(report.description, fontSize = 13.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(riderText("Confirmations: ", language) + report.confirmations, Modifier.weight(1f), color = RiderAqua, fontSize = 12.sp)
@@ -404,11 +404,11 @@ private fun RiderWaterManagerApp() {
                         item { Text(riderText("Complaints", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Button(onClick = { category = "No water supply"; description = ""; dialog = "complaint" }, modifier = Modifier.fillMaxWidth()) { Text(riderText("＋ New complaint", language)) } }
                         if (complaints.isEmpty()) item { EmptyCard("No complaints", "New complaints will appear here with a tracking ID.") }
-                        items(complaints, key = { it.id }) { ComplaintCard(it) }
+                        items(complaints, key = { it.id }) { ComplaintCard(it, language) }
                     }
                     4 -> {
                         item { Text(riderText("Profile & settings", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { InfoCard("Current area", area, "Tap to switch area") }
+                        item { InfoCard(riderText("Current area", language), area, riderText("Tap to switch area", language)) }
                         item { OutlinedButton(onClick = { area = if (area.endsWith("W4")) "Surgana • W2" else "Surgana • W4" }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Change area", language)) } }
                         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
@@ -427,7 +427,7 @@ private fun RiderWaterManagerApp() {
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(riderText("Enable notifications", language)) }
                         }
-                        item { InfoCard(riderText("Pending cloud sync", language), pendingSyncCount.toString(), "Items waiting for a secure network connection") }
+                        item { InfoCard(riderText("Pending cloud sync", language), pendingSyncCount.toString(), riderText("Items waiting for a secure network connection", language)) }
                         item { Text(riderText("Privacy • Help • About RIDER", language), fontSize = 12.sp) }
                     }
                     else -> {
@@ -440,15 +440,15 @@ private fun RiderWaterManagerApp() {
                                 else Button(onClick = { dialog = "admin_login" }) { Text(riderText("Sign in", language)) }
                             }
                         }
-                        item { InfoCard("Total complaints", complaints.size.toString(), "Stored on this device") }
-                        item { InfoCard("Community reports", reports.size.toString(), "Stored on this device") }
+                        item { InfoCard("Total complaints", complaints.size.toString(), riderText("Stored on this device", language)) }
+                        item { InfoCard("Community reports", reports.size.toString(), riderText("Stored on this device", language)) }
                         if (adminMode) {
                             item { Text(riderText("Complaint management", language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                             items(complaints, key = { "admin-" + it.id }) { c ->
                                 Card {
                                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                         Text(c.id, color = RiderAqua, fontWeight = FontWeight.Bold)
-                                        Text(c.category + " • " + c.area)
+                                        Text(riderText(c.category, language) + " • " + c.area)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             listOf("Submitted", "In progress", "Resolved").forEach { status ->
                                                 TextButton(onClick = {
@@ -646,13 +646,13 @@ private fun RiderWaterManagerApp() {
 }
 
 @Composable
-private fun ComplaintCard(item: ComplaintEntity) {
+private fun ComplaintCard(item: ComplaintEntity, language: String) {
     Card(shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Text(item.id, color = RiderAqua, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Text(item.category, fontWeight = FontWeight.SemiBold)
+            Text(riderText(item.category, language), fontWeight = FontWeight.SemiBold)
             if (item.description.isNotBlank()) Text(item.description, fontSize = 12.sp)
-            Text(item.area + " • " + item.status, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+            Text(item.area + " • " + riderText(item.status, language), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
         }
     }
 }
@@ -661,7 +661,7 @@ private fun ComplaintCard(item: ComplaintEntity) {
 private fun InfoCard(title: String, value: String, note: String) {
     Card(shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(riderText(title, language = "EN"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(note, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
