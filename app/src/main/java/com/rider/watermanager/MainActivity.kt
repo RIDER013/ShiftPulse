@@ -399,8 +399,7 @@ private fun RiderWaterManagerApp() {
                                         Text(riderText("Confirmations: ", language) + report.confirmations, Modifier.weight(1f), color = RiderAqua, fontSize = 12.sp)
                                         TextButton(onClick = {
                                             scope.launch {
-                                                dao.confirmReport(report.id)
-                                                dao.enqueueSync(SyncQueueEntity(
+                                                dao.confirmReportAndQueue(report.id, SyncQueueEntity(
                                                     id = "confirm-" + UUID.randomUUID().toString(),
                                                     kind = "report_confirm",
                                                     category = "",
@@ -469,8 +468,7 @@ private fun RiderWaterManagerApp() {
                                             listOf("Submitted", "In progress", "Resolved").forEach { status ->
                                                 TextButton(onClick = {
                                                     scope.launch {
-                                                        dao.updateComplaintStatus(c.id, status)
-                                                        dao.enqueueSync(SyncQueueEntity(
+                                                        dao.updateComplaintStatusAndQueue(c.id, status, SyncQueueEntity(
                                                             id = "admin-status-" + UUID.randomUUID().toString(),
                                                             kind = "complaint_status",
                                                             category = "",
@@ -495,8 +493,7 @@ private fun RiderWaterManagerApp() {
                                         Column(Modifier.weight(1f)) { Text(report.category, fontWeight = FontWeight.Bold); Text(report.area, fontSize = 11.sp) }
                                         Checkbox(checked = report.verified, onCheckedChange = { checked ->
                                             scope.launch {
-                                                dao.verifyReport(report.id, checked)
-                                                dao.enqueueSync(SyncQueueEntity(
+                                                dao.verifyReportAndQueue(report.id, checked, SyncQueueEntity(
                                                     id = "admin-verify-" + UUID.randomUUID().toString(),
                                                     kind = "report_verify",
                                                     category = "",
@@ -546,13 +543,14 @@ private fun RiderWaterManagerApp() {
                         scope.launch {
                             if (isComplaint) {
                                 val item = ComplaintEntity(id, category, description.trim(), area)
-                                dao.saveComplaint(item)
-                                dao.enqueueSync(SyncQueueEntity(id, "complaint", category, description.trim(), area))
+                                dao.saveComplaintAndQueue(item, SyncQueueEntity(id, "complaint", category, description.trim(), area))
                                 WaterSyncScheduler.enqueue(context)
                                 notice = "Complaint saved. Tracking ID: " + id + " • Cloud sync queued"
                             } else {
-                                dao.saveReport(CommunityReportEntity(id, category, description.trim(), area))
-                                dao.enqueueSync(SyncQueueEntity(id, "report", category, description.trim(), area))
+                                dao.saveReportAndQueue(
+                                    CommunityReportEntity(id, category, description.trim(), area),
+                                    SyncQueueEntity(id, "report", category, description.trim(), area)
+                                )
                                 WaterSyncScheduler.enqueue(context)
                                 notice = "Community report saved. Cloud sync queued."
                             }
@@ -588,8 +586,7 @@ private fun RiderWaterManagerApp() {
                         } else {
                             scope.launch {
                                 val event = SupplyEventEntity(UUID.randomUUID().toString(), area, "Published", start, end, supplyNote.trim())
-                                dao.saveSupply(event)
-                                dao.enqueueSync(SyncQueueEntity(
+                                dao.saveSupplyAndQueue(event, SyncQueueEntity(
                                     id = "supply-" + event.id,
                                     kind = "supply",
                                     category = "",
