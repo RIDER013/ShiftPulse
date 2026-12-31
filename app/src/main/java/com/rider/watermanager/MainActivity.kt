@@ -68,9 +68,9 @@ private fun RiderWaterManagerApp() {
     val scope = rememberCoroutineScope()
     val complaints by dao.observeComplaints().collectAsState(initial = emptyList())
     val reports by dao.observeReports().collectAsState(initial = emptyList())
-    val supplyEvents by dao.observeSupply(area).collectAsState(initial = emptyList())
     var tab by remember { mutableIntStateOf(0) }
     var area by remember { mutableStateOf("Surgana • W4") }
+    val supplyEvents by dao.observeSupply(area).collectAsState(initial = emptyList())
     var dark by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf("EN") }
     var adminMode by remember { mutableStateOf(false) }
