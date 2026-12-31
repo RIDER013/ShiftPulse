@@ -55,6 +55,13 @@ class WaterOnlineGateway(context: Context) {
         ).await()
     }
 
+    suspend fun confirmCommunityReport(id: String) {
+        val store = firestore ?: error("Firebase is not configured.")
+        val report = store.collection("communityReports").document(id).get().await()
+        val count = (report.getLong("confirmations") ?: 0L) + 1L
+        store.collection("communityReports").document(id).update("confirmations", count).await()
+    }
+
     suspend fun updateComplaintStatus(id: String, status: String) {
         val store = firestore ?: error("Firebase is not configured.")
         requireAdmin()
