@@ -72,7 +72,42 @@ private fun riderText(value: String, language: String): String {
         "Administrator sign in" to "प्रशासक लॉगिन",
         "Admin email" to "प्रशासक ईमेल",
         "Password" to "पासवर्ड",
-        "Only Firebase accounts with the admin custom claim can access these controls." to "फक्त admin custom claim असलेल्या Firebase खात्यांनाच या सुविधा वापरता येतात."
+        "Only Firebase accounts with the admin custom claim can access these controls." to "फक्त admin custom claim असलेल्या Firebase खात्यांनाच या सुविधा वापरता येतात.",
+        "Notifications enabled." to "सूचना सुरू केल्या.",
+        "Notification permission was not granted." to "सूचनांची परवानगी दिली नाही.",
+        "Notifications are already enabled." to "सूचना आधीच सुरू आहेत.",
+        "Notifications are supported on this Android version." to "या Android आवृत्तीवर सूचना उपलब्ध आहेत.",
+        "Items waiting for a secure network connection" to "सुरक्षित नेटवर्कची वाट पाहणाऱ्या नोंदी",
+        "Administrator signed out." to "प्रशासक लॉगआउट झाले.",
+        "Stored on this device" to "या डिव्हाइसवर साठवले",
+        "No official schedule published" to "अधिकृत वेळापत्रक प्रसिद्ध झालेले नाही",
+        "The local sample schedule is not a confirmed supply announcement." to "स्थानिक नमुना वेळापत्रक अधिकृत पाणीपुरवठा सूचना नाही.",
+        "Admin verified" to "प्रशासकाने पडताळले",
+        "Resident report" to "रहिवाशांचा अहवाल",
+        "Confirmations: " to "पुष्टी: ",
+        "Community report confirmation saved; cloud sync queued." to "समुदाय अहवालाची पुष्टी जतन केली; क्लाउड सिंक रांगेत आहे.",
+        "Tap to switch area" to "परिसर बदलण्यासाठी टॅप करा",
+        "New complaints will appear here with a tracking ID." to "नवीन तक्रारी येथे ट्रॅकिंग आयडीसह दिसतील.",
+        "Reports are saved offline first and synced when cloud setup is available." to "अहवाल आधी ऑफलाइन जतन होतात आणि क्लाउड उपलब्ध झाल्यावर सिंक होतात.",
+        "Complaint saved. Tracking ID: " to "तक्रार जतन झाली. ट्रॅकिंग आयडी: ",
+        " • Cloud sync queued" to " • क्लाउड सिंक रांगेत",
+        "Community report saved. Cloud sync queued." to "समुदाय अहवाल जतन झाला. क्लाउड सिंक रांगेत आहे.",
+        "Enter a valid date and an end time after the start time." to "योग्य दिनांक आणि सुरुवातीपेक्षा नंतरची समाप्ती वेळ द्या.",
+        "Schedule saved locally; cloud sync queued." to "वेळापत्रक डिव्हाइसवर जतन झाले; क्लाउड सिंक रांगेत आहे.",
+        "Administrator authenticated." to "प्रशासक लॉगिन झाले.",
+        "Sign in failed." to "लॉगिन अयशस्वी.",
+        "Signing in…" to "लॉगिन होत आहे…",
+        "Submitted" to "सबमिट केले",
+        "In progress" to "प्रगतीत",
+        "Resolved" to "निराकरण झाले",
+        "No water supply" to "पाणीपुरवठा नाही",
+        "Low water pressure" to "पाण्याचा कमी दाब",
+        "Pipeline leakage" to "पाइपलाइन गळती",
+        "Water quality" to "पाण्याची गुणवत्ता",
+        "Water quality concern" to "पाण्याच्या गुणवत्तेची समस्या",
+        "Supply timing" to "पुरवठ्याची वेळ",
+        "Other" to "इतर",
+        "Community report" to "समुदाय अहवाल"
     )
     val hi = mapOf(
         "Home" to "होम", "Schedule" to "समय-सारणी", "Community" to "समुदाय",
@@ -116,7 +151,42 @@ private fun riderText(value: String, language: String): String {
         "Administrator sign in" to "एडमिन लॉगिन",
         "Admin email" to "एडमिन ईमेल",
         "Password" to "पासवर्ड",
-        "Only Firebase accounts with the admin custom claim can access these controls." to "केवल admin custom claim वाले Firebase खाते ही इन सुविधाओं का उपयोग कर सकते हैं।"
+        "Only Firebase accounts with the admin custom claim can access these controls." to "केवल admin custom claim वाले Firebase खाते ही इन सुविधाओं का उपयोग कर सकते हैं।",
+        "Notifications enabled." to "सूचनाएं चालू हैं।",
+        "Notification permission was not granted." to "सूचना की अनुमति नहीं दी गई।",
+        "Notifications are already enabled." to "सूचनाएं पहले से चालू हैं।",
+        "Notifications are supported on this Android version." to "इस Android संस्करण पर सूचनाएं उपलब्ध हैं।",
+        "Items waiting for a secure network connection" to "सुरक्षित नेटवर्क की प्रतीक्षा में आइटम",
+        "Administrator signed out." to "एडमिन लॉगआउट हो गया।",
+        "Stored on this device" to "इस डिवाइस पर संग्रहीत",
+        "No official schedule published" to "कोई आधिकारिक समय-सारणी प्रकाशित नहीं",
+        "The local sample schedule is not a confirmed supply announcement." to "स्थानीय नमूना समय-सारणी आधिकारिक जल आपूर्ति सूचना नहीं है।",
+        "Admin verified" to "एडमिन द्वारा सत्यापित",
+        "Resident report" to "निवासी रिपोर्ट",
+        "Confirmations: " to "पुष्टियां: ",
+        "Community report confirmation saved; cloud sync queued." to "सामुदायिक रिपोर्ट की पुष्टि सहेजी गई; क्लाउड सिंक कतार में है।",
+        "Tap to switch area" to "क्षेत्र बदलने के लिए टैप करें",
+        "New complaints will appear here with a tracking ID." to "नई शिकायतें यहां ट्रैकिंग आईडी के साथ दिखाई देंगी।",
+        "Reports are saved offline first and synced when cloud setup is available." to "रिपोर्ट पहले ऑफलाइन सहेजी जाती हैं और क्लाउड उपलब्ध होने पर सिंक होती हैं।",
+        "Complaint saved. Tracking ID: " to "शिकायत सहेजी गई। ट्रैकिंग आईडी: ",
+        " • Cloud sync queued" to " • क्लाउड सिंक कतार में",
+        "Community report saved. Cloud sync queued." to "सामुदायिक रिपोर्ट सहेजी गई। क्लाउड सिंक कतार में है।",
+        "Enter a valid date and an end time after the start time." to "सही तारीख और शुरू होने के बाद का समाप्ति समय दर्ज करें।",
+        "Schedule saved locally; cloud sync queued." to "समय-सारणी डिवाइस पर सहेजी गई; क्लाउड सिंक कतार में है।",
+        "Administrator authenticated." to "एडमिन लॉगिन सफल।",
+        "Sign in failed." to "लॉगिन विफल।",
+        "Signing in…" to "लॉगिन हो रहा है…",
+        "Submitted" to "जमा किया",
+        "In progress" to "प्रगति में",
+        "Resolved" to "हल हो गया",
+        "No water supply" to "पानी की आपूर्ति नहीं",
+        "Low water pressure" to "पानी का कम दबाव",
+        "Pipeline leakage" to "पाइपलाइन रिसाव",
+        "Water quality" to "पानी की गुणवत्ता",
+        "Water quality concern" to "पानी की गुणवत्ता की समस्या",
+        "Supply timing" to "आपूर्ति का समय",
+        "Other" to "अन्य",
+        "Community report" to "सामुदायिक रिपोर्ट"
     )
     return (if (language == "MR") mr else hi)[value] ?: value
 }
@@ -230,7 +300,7 @@ private fun RiderWaterManagerApp() {
                 item {
                     if (notice.isNotBlank()) {
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                            Text(notice, Modifier.fillMaxWidth().padding(12.dp), fontSize = 12.sp)
+                            Text(riderText(notice, language), Modifier.fillMaxWidth().padding(12.dp), fontSize = 12.sp)
                         }
                     }
                 }
@@ -240,7 +310,7 @@ private fun RiderWaterManagerApp() {
                         item {
                             Card(colors = CardDefaults.cardColors(containerColor = RiderBlue), shape = RoundedCornerShape(22.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                                    Text("SCHEDULE PREVIEW", color = RiderAqua, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text(riderText("SCHEDULE PREVIEW", language), color = RiderAqua, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     Spacer(Modifier.height(12.dp))
                                     val nextSupply = supplyEvents.firstOrNull()
                                     if (nextSupply != null) {
@@ -251,10 +321,10 @@ private fun RiderWaterManagerApp() {
                                             fontSize = 25.sp,
                                             fontWeight = FontWeight.ExtraBold
                                         )
-                                        Text("Published schedule • " + java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
+                                        Text(riderText("Published schedule • ", language) + java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
                                     } else {
                                         Text("No confirmed schedule", color = androidx.compose.ui.graphics.Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                        Text("No official supply time has been published for this area.", color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
+                                        Text(riderText("No official supply time has been published for this area.", language), color = androidx.compose.ui.graphics.Color.LightGray, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -266,7 +336,7 @@ private fun RiderWaterManagerApp() {
                     }
                     1 -> {
                         item { Text(riderText("Supply schedule", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { Text("Official supply announcements for " + area, fontSize = 12.sp) }
+                        item { Text(riderText("Official supply announcements for ", language) + area, fontSize = 12.sp) }
                         if (supplyEvents.isEmpty()) {
                             item { EmptyCard("No official schedule published", "The local sample schedule is not a confirmed supply announcement.") }
                         } else {
@@ -291,7 +361,7 @@ private fun RiderWaterManagerApp() {
                                     Text(report.area + " • " + if (report.verified) "Admin verified" else "Resident report", fontSize = 11.sp)
                                     if (report.description.isNotBlank()) Text(report.description, fontSize = 13.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Confirmations: " + report.confirmations, Modifier.weight(1f), color = RiderAqua, fontSize = 12.sp)
+                                        Text(riderText("Confirmations: ", language) + report.confirmations, Modifier.weight(1f), color = RiderAqua, fontSize = 12.sp)
                                         TextButton(onClick = {
                                             scope.launch {
                                                 dao.confirmReport(report.id)
@@ -325,7 +395,7 @@ private fun RiderWaterManagerApp() {
                         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
-                        item { Text("Core screens are translated; some detailed messages may still appear in English.", fontSize = 11.sp) }
+                        item { Text(riderText("Core screens are translated; some detailed messages may still appear in English.", language), fontSize = 11.sp) }
                         item {
                             OutlinedButton(onClick = {
                                 if (Build.VERSION.SDK_INT >= 33) {
@@ -433,7 +503,7 @@ private fun RiderWaterManagerApp() {
                             }
                         }
                         OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(riderText("Details (optional)", language)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-                        Text("Area: " + area, fontSize = 11.sp)
+                        Text(riderText("Area: ", language) + area, fontSize = 11.sp)
                     }
                 },
                 confirmButton = {
