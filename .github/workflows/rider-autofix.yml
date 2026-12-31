@@ -1,0 +1,299 @@
+name: RIDER AutoFix (Gemini Free)
+
+on:
+  workflow_run:
+    workflows: ["Android CI"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Failed Android CI run ID from a push to main"
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: rider-autofix-gemini-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    name: Collect evidence and prepare Gemini repair PR
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'failure' &&
+       ((github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main') ||
+        (github.event.workflow_run.event == 'workflow_dispatch' &&
+         startsWith(github.event.workflow_run.head_branch, 'rider-autofix/')))) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # GitHub-hosted jobs have a six-hour maximum; retries continue until success or this limit.
+    timeout-minutes: 360
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve and validate failed Android CI run
+        id: source
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT_NAME_TYPE: ${{ github.event.workflow_run.event }}
+          EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$EVENT_RUN_ID"
+            HEAD_SHA="$EVENT_HEAD_SHA"
+            CONCLUSION="$EVENT_CONCLUSION"
+            SOURCE_EVENT="$EVENT_NAME_TYPE"
+            SOURCE_BRANCH="$EVENT_BRANCH"
+          else
+            [[ "$INPUT_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be numeric"; exit 1; }
+            RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$INPUT_RUN_ID")"
+            RUN_ID="$INPUT_RUN_ID"
+            HEAD_SHA="$(jq -r '.head_sha // empty' <<< "$RUN_JSON")"
+            CONCLUSION="$(jq -r '.conclusion // empty' <<< "$RUN_JSON")"
+            SOURCE_EVENT="$(jq -r '.event // empty' <<< "$RUN_JSON")"
+            SOURCE_BRANCH="$(jq -r '.head_branch // empty' <<< "$RUN_JSON")"
+          fi
+          [[ -n "$RUN_ID" && -n "$HEAD_SHA" ]] || { echo "::error::Unable to resolve source run metadata"; exit 1; }
+          [[ "$CONCLUSION" == "failure" ]] || { echo "::error::Source run $RUN_ID is not a failed run"; exit 1; }
+          if [[ "$SOURCE_EVENT" == "push" && "$SOURCE_BRANCH" == "main" ]]; then
+            :
+          elif [[ "$SOURCE_EVENT" == "workflow_dispatch" && "$SOURCE_BRANCH" == rider-autofix/* ]]; then
+            :
+          else
+            echo "::error::AutoFix accepts only main push failures or its own repair-branch workflow_dispatch failures. Pull-request and fork runs are not given write access."
+            exit 1
+          fi
+          git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || git fetch --no-tags origin "$HEAD_SHA"
+          SOURCE_DIR="$RUNNER_TEMP/rider-autofix-source"
+          git worktree add --detach "$SOURCE_DIR" "$HEAD_SHA"
+          mkdir -p autofix-context
+          printf 'Repository: %s\nSource run ID: %s\nSource event: %s\nSource branch: %s\nSource commit: %s\nCurrent main commit: %s\n' \
+            "$GITHUB_REPOSITORY" "$RUN_ID" "$SOURCE_EVENT" "$SOURCE_BRANCH" "$HEAD_SHA" "$(git rev-parse HEAD)" > autofix-context/SOURCE_RUN.txt
+          {
+            echo "run_id=$RUN_ID"
+            echo "head_sha=$HEAD_SHA"
+            echo "branch=$SOURCE_BRANCH"
+            echo "source_dir=$SOURCE_DIR"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Collect failed job metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" > autofix-context/jobs.json
+          jq '[.jobs[]? | select(.conclusion == "failure" or .conclusion == "cancelled") |
+            {name, id, conclusion, html_url,
+             steps: [.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled") | {name, conclusion, number}]}]' \
+            autofix-context/jobs.json > autofix-context/failed-jobs.json
+          if [[ "$(jq 'length' autofix-context/failed-jobs.json)" -eq 0 ]]; then
+            echo "::error::No failed/cancelled jobs found for failed run $SOURCE_RUN_ID."
+            exit 1
+          fi
+
+      - name: Collect and redact failed job logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | [.id, .name] | @tsv' \
+            autofix-context/jobs.json > "$RUNNER_TEMP/failed-jobs.tsv"
+          while IFS=$'\t' read -r JOB_ID JOB_NAME; do
+            [[ -n "$JOB_ID" ]] || continue
+            SAFE_NAME="$(printf '%s' "$JOB_NAME" | tr -cs 'A-Za-z0-9._-' '_' | cut -c1-70)"
+            if ! gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --job "$JOB_ID" --log \
+              > "autofix-context/job-$JOB_ID-$SAFE_NAME.log" 2> "autofix-context/job-$JOB_ID-download-error.txt"; then
+              echo "GitHub CLI could not download job $JOB_ID logs; use the job URL in failed-jobs.json." >> autofix-context/LOG_COLLECTION_LIMITATIONS.txt
+            fi
+          done < "$RUNNER_TEMP/failed-jobs.tsv"
+          find autofix-context -type f -name '*.log' -print0 | xargs -0 -r sed -i -E \
+            -e 's/(gh[pousr]_[A-Za-z0-9_]{20,})/[REDACTED_GITHUB_TOKEN]/g' \
+            -e 's/(AIza[0-9A-Za-z_-]{30,})/[REDACTED_GOOGLE_API_KEY]/g' \
+            -e 's/(password|passwd|storePassword|keyPassword)([=: ]+)[^[:space:]]+/\1\2[REDACTED]/Ig' \
+            -e 's/(api[_-]?key|access[_-]?token|client[_-]?secret)([=: ]+)[^[:space:]]+/\1\2[REDACTED]/Ig' \
+            -e 's/(xox[baprs]-[A-Za-z0-9-]{10,})/[REDACTED_SLACK_TOKEN]/g'
+          find autofix-context -type f -name '*.log' -print0 | xargs -0 -r perl -0777 -pi -e 's/-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----/[REDACTED_PRIVATE_KEY]/sg'
+
+      - name: Upload diagnostic bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-autofix-context-${{ steps.source.outputs.run_id }}
+          path: autofix-context/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Gemini AutoFix helper syntax
+        run: python -m py_compile .github/scripts/rider-autofix-gemini.py
+
+      - name: Ask Gemini Free Tier to diagnose and prepare a guarded patch
+        id: gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.8-flash
+          GITHUB_READ_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          SOURCE_HEAD_SHA: ${{ steps.source.outputs.head_sha }}
+          SOURCE_DIR: ${{ steps.source.outputs.source_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GEMINI_API_KEY:-}" ]]; then
+            echo "::error::Repository Actions secret GEMINI_API_KEY is not configured. Diagnostic artifact has already been uploaded."
+            exit 1
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=30s 330m python .github/scripts/rider-autofix-gemini.py \
+            --source-run-id "$SOURCE_RUN_ID" \
+            --source-sha "$SOURCE_HEAD_SHA" \
+            --source-dir "$SOURCE_DIR" \
+            --logs-dir autofix-context \
+            --report-out autofix-context/GEMINI_REPORT.md
+          GEMINI_EXIT=$?
+          set -e
+          if [[ "$GEMINI_EXIT" -eq 124 || "$GEMINI_EXIT" -eq 137 ]]; then
+            echo "relaunch=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Gemini retry window reached 5h30m; dispatching a fresh AutoFix run with the same source run ID."
+            exit 1
+          fi
+          exit "$GEMINI_EXIT"
+
+      - name: Continue AutoFix in a fresh run before GitHub's job limit
+        if: steps.gemini.outputs.relaunch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run rider-autofix.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            --field "run_id=$SOURCE_RUN_ID"
+          echo "A fresh AutoFix run was queued for source run $SOURCE_RUN_ID."
+
+      - name: Verify proposed production repair
+        id: verify
+        if: steps.gemini.outputs.patch_created == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --warning-mode all \
+            :app:testDebugUnitTest \
+            :app:lintRelease \
+            :app:assembleDebug
+
+      - name: Publish one repair branch and pull request
+        id: publish
+        if: steps.gemini.outputs.patch_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="rider-autofix/$SOURCE_RUN_ID"
+          EXISTING_PR="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
+          if [[ -n "$EXISTING_PR" ]]; then
+            echo "pr_url=$EXISTING_PR" >> "$GITHUB_OUTPUT"
+            echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+            echo "Existing AutoFix PR reused: $EXISTING_PR"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "::error::Branch $BRANCH already exists without an open PR. Refusing to overwrite or force-push it."
+            exit 1
+          fi
+          git switch -c "$BRANCH"
+          git diff --check
+          git add -- app/src/main app/build.gradle.kts app/proguard-rules.pro gradle build.gradle.kts settings.gradle.kts gradle.properties
+          if git diff --cached --quiet; then
+            echo "::error::Gemini reported a patch, but no allowed production changes are staged."
+            exit 1
+          fi
+          git config user.name "RIDER AutoFix"
+          git config user.email "rider-autofix[bot]@users.noreply.github.com"
+          git commit -m "fix: repair Android CI failure #$SOURCE_RUN_ID"
+          gh auth setup-git
+          git push origin "$BRANCH"
+          {
+            cat autofix-context/GEMINI_REPORT.md
+            echo
+            echo "## Automated verification"
+            echo "- Targeted verification result: $VERIFY_OUTCOME"
+            echo "- Full Android CI will be dispatched on this repair branch."
+            echo "- No automatic merge is performed; review the repair PR manually."
+          } > autofix-context/PR_BODY.md
+          PR_URL="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+            --title "RIDER AutoFix: repair Android CI run #$SOURCE_RUN_ID" \
+            --body-file autofix-context/PR_BODY.md)"
+          echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          # A new repair attempt supersedes older open AutoFix PRs after the replacement PR exists.
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
+            --jq ".[] | select(.headRefName | startswith(\"rider-autofix/\")) | select(.headRefName != \"$BRANCH\") | .number" \
+            | while read -r OLD_PR; do
+                [[ -n "$OLD_PR" ]] && gh pr close "$OLD_PR" --repo "$GITHUB_REPOSITORY" --comment "Superseded by the newer automated repair attempt $PR_URL."
+              done
+          if gh workflow run android-ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"; then
+            echo "ci_dispatch=started" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::PR created, but GitHub did not accept the Android CI workflow_dispatch request."
+            echo "ci_dispatch=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write final AutoFix summary
+        if: always()
+        env:
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          SOURCE_HEAD_SHA: ${{ steps.source.outputs.head_sha }}
+          PATCH_CREATED: ${{ steps.gemini.outputs.patch_created }}
+          GEMINI_STATUS: ${{ steps.gemini.outputs.status }}
+          PR_URL: ${{ steps.publish.outputs.pr_url }}
+          BRANCH: ${{ steps.publish.outputs.branch }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          CI_DISPATCH: ${{ steps.publish.outputs.ci_dispatch }}
+        shell: bash
+        run: |
+          {
+            echo "## RIDER AutoFix — Gemini"
+            echo "- Failed Android CI run: ${SOURCE_RUN_ID:-unresolved}"
+            echo "- Source commit: ${SOURCE_HEAD_SHA:-unresolved}"
+            echo "- Diagnostic artifact: rider-autofix-context-${SOURCE_RUN_ID:-unknown}"
+            echo "- Gemini result: ${GEMINI_STATUS:-not completed}"
+            echo "- Patch created: ${PATCH_CREATED:-false}"
+            echo "- Targeted verification: ${VERIFY_OUTCOME:-not run}"
+            echo "- Repair branch: ${BRANCH:-not created}"
+            echo "- Pull request: ${PR_URL:-not created}"
+            echo "- Full Android CI dispatch: ${CI_DISPATCH:-not requested}"
+            echo "- Automatic merge: disabled; manual PR review required"
+          } >> "$GITHUB_STEP_SUMMARY"
+
