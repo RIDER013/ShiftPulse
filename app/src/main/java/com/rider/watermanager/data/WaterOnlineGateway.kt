@@ -11,6 +11,7 @@ import kotlinx.coroutines.tasks.await
  * is supplied at build/runtime. Never place service-account credentials in the APK.
  */
 class WaterOnlineGateway(context: Context) {
+    init { FirebaseBootstrap.initialize(context) }
     private val configured = FirebaseApp.getApps(context).isNotEmpty()
     private val auth: FirebaseAuth? = if (configured) FirebaseAuth.getInstance() else null
     private val firestore: FirebaseFirestore? = if (configured) FirebaseFirestore.getInstance() else null
