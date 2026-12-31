@@ -53,6 +53,12 @@ private fun riderText(value: String, language: String): String {
         "Share a community report" to "सामुदायिक रिपोर्ट साझा करें",
         "Your recent complaints" to "तुमच्या अलीकडील तक्रारी", "Enable notifications" to "सूचना सुरू करा",
         "Current area" to "सध्याचा परिसर", "Pending cloud sync" to "क्लाउड सिंक बाकी",
+        "Enable notifications" to "सूचना सुरू करा", "Current area" to "सध्याचा परिसर",
+        "Submit report" to "अहवाल पाठवा", "No reports yet" to "अजून अहवाल नाहीत",
+        "Confirm" to "पुष्टी करा", "Administrator access" to "प्रशासक प्रवेश",
+        "Administrator authenticated" to "प्रशासक लॉगिन झाले", "Sign in" to "लॉगिन",
+        "Sign out" to "लॉगआउट", "Complaint management" to "तक्रार व्यवस्थापन",
+        "Report verification" to "अहवाल पडताळणी", "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा",
         "New complaint" to "नवीन तक्रार", "Submit report" to "अहवाल पाठवा",
         "No reports yet" to "अजून अहवाल नाहीत", "Confirm" to "पुष्टी करा",
         "Official supply announcements for " to "अधिकृत पाणीपुरवठा सूचना: ",
@@ -109,6 +115,12 @@ private fun RiderWaterManagerApp() {
 
     LaunchedEffect(Unit) {
         WaterSyncScheduler.enqueue(context)
+        if (online.isConfigured()) {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token ->
+                    scope.launch { runCatching { online.registerDeviceToken(token) } }
+                }
+        }
         area = dao.getSetting("area") ?: area
         dark = dao.getSetting("dark") == "true"
         language = dao.getSetting("language") ?: "EN"
@@ -221,8 +233,16 @@ private fun RiderWaterManagerApp() {
                                         TextButton(onClick = {
                                             scope.launch {
                                                 dao.confirmReport(report.id)
-                                                if (online.isConfigured()) runCatching { online.confirmCommunityReport(report.id) }
-                                                notice = "Community report confirmation saved."
+                                                dao.enqueueSync(SyncQueueEntity(
+                                                    id = "confirm-" + UUID.randomUUID().toString(),
+                                                    kind = "report_confirm",
+                                                    category = "",
+                                                    description = "",
+                                                    area = report.area,
+                                                    targetId = report.id
+                                                ))
+                                                WaterSyncScheduler.enqueue(context)
+                                                notice = "Community report confirmation saved; cloud sync queued."
                                             }
                                         }) { Text(riderText("Confirm", language)) }
                                     }
@@ -284,8 +304,17 @@ private fun RiderWaterManagerApp() {
                                                 TextButton(onClick = {
                                                     scope.launch {
                                                         dao.updateComplaintStatus(c.id, status)
-                                                        if (online.isConfigured()) runCatching { online.updateComplaintStatus(c.id, status) }
-                                                        notice = "Updated " + c.id + " locally; cloud update attempted."
+                                                        dao.enqueueSync(SyncQueueEntity(
+                                                            id = "admin-status-" + UUID.randomUUID().toString(),
+                                                            kind = "complaint_status",
+                                                            category = "",
+                                                            description = "",
+                                                            area = c.area,
+                                                            targetId = c.id,
+                                                            value = status
+                                                        ))
+                                                        WaterSyncScheduler.enqueue(context)
+                                                        notice = "Updated " + c.id + " locally; cloud sync queued."
                                                     }
                                                 }) { Text(status, fontSize = 10.sp) }
                                             }
@@ -301,8 +330,17 @@ private fun RiderWaterManagerApp() {
                                         Checkbox(checked = report.verified, onCheckedChange = { checked ->
                                             scope.launch {
                                                 dao.verifyReport(report.id, checked)
-                                                if (online.isConfigured()) runCatching { online.verifyCommunityReport(report.id, checked) }
-                                                notice = "Report verification updated locally; cloud update attempted."
+                                                dao.enqueueSync(SyncQueueEntity(
+                                                    id = "admin-verify-" + UUID.randomUUID().toString(),
+                                                    kind = "report_verify",
+                                                    category = "",
+                                                    description = "",
+                                                    area = report.area,
+                                                    targetId = report.id,
+                                                    value = checked.toString()
+                                                ))
+                                                WaterSyncScheduler.enqueue(context)
+                                                notice = "Report verification saved locally; cloud sync queued."
                                             }
                                         })
                                     }
@@ -385,8 +423,20 @@ private fun RiderWaterManagerApp() {
                             scope.launch {
                                 val event = SupplyEventEntity(UUID.randomUUID().toString(), area, "Published", start, end, supplyNote.trim())
                                 dao.saveSupply(event)
-                                val cloudResult = if (online.isConfigured()) runCatching { online.publishSupply(event) } else Result.failure(IllegalStateException("Firebase is not configured."))
-                                notice = if (cloudResult.isSuccess) "Schedule published to cloud." else "Schedule saved locally. Cloud publishing is pending Firebase setup or connection."
+                                dao.enqueueSync(SyncQueueEntity(
+                                    id = "supply-" + event.id,
+                                    kind = "supply",
+                                    category = "",
+                                    description = "",
+                                    area = event.area,
+                                    createdAt = event.updatedAt,
+                                    value = event.status,
+                                    startsAt = event.startsAt,
+                                    endsAt = event.endsAt,
+                                    note = event.note
+                                ))
+                                WaterSyncScheduler.enqueue(context)
+                                notice = "Schedule saved locally; cloud sync queued."
                                 dialog = ""
                             }
                         }
