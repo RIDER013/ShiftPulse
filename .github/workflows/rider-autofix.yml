@@ -268,7 +268,7 @@ jobs:
             echo "## Automated verification"
             echo "- Targeted verification result: $VERIFY_OUTCOME"
             echo "- Full Android CI will be dispatched on this repair branch."
-            echo "- No automatic merge is performed; review the repair PR manually."
+            echo "- Automatic merge is enabled only after the full repair-branch Android CI and PR-head checks pass."
           } > autofix-context/PR_BODY.md
           PR_URL="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
             --title "RIDER AutoFix: repair Android CI run #$SOURCE_RUN_ID" \
@@ -312,7 +312,7 @@ jobs:
             echo "- Repair branch: ${BRANCH:-not created}"
             echo "- Pull request: ${PR_URL:-not created}"
             echo "- Full Android CI dispatch: ${CI_DISPATCH:-not requested}"
-            echo "- Automatic merge: disabled; manual PR review required"
+            echo "- Automatic merge: pending successful full Android CI and all PR-head checks"
           } >> "$GITHUB_STEP_SUMMARY"
 
 
