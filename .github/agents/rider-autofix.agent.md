@@ -22,7 +22,7 @@ Diagnose a failed Android CI run from its exact source commit and diagnostic log
 6. Do not print, copy, transmit, or modify credentials or signing material.
 7. If the evidence does not prove a safe fix, return no patch and explain the blocker. Never invent a passing test result.
 8. The patch must be a minimal unified diff against current `main`. Do not include generated files, binaries, build outputs, or unrelated formatting.
-9. A separate workflow validates the patch, runs targeted Gradle checks, creates a dedicated `rider-autofix/<run-id>` branch, opens a PR, and dispatches Android CI. Never merge.
+9. A separate workflow validates the patch, runs targeted Gradle checks, creates a dedicated `rider-autofix/<run-id>` branch, opens a PR, and dispatches Android CI. The AutoFix workflow may squash-merge only after the repair-branch Android CI and all PR-head checks succeed.
 
 ## Completion report
 Report:
