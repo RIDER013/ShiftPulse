@@ -7,11 +7,36 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import com.rider.watermanager.MainActivity
 
 class WaterMessagingService : FirebaseMessagingService() {
+    override fun onNewToken(token: String) {
+        FirebaseBootstrap.initialize(this)
+        val app = FirebaseApp.getApps(this).firstOrNull() ?: return
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                val auth = FirebaseAuth.getInstance(app)
+                val user = auth.currentUser ?: auth.signInAnonymously().await().user
+                    ?: return@runCatching
+                FirebaseFirestore.getInstance(app)
+                    .collection("deviceTokens")
+                    .document(user.uid)
+                    .set(mapOf("userId" to user.uid, "token" to token, "updatedAt" to System.currentTimeMillis()))
+                    .await()
+            }
+        }
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title
             ?: message.data["title"]
