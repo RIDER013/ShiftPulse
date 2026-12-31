@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -57,9 +58,9 @@ class WaterOnlineGateway(context: Context) {
 
     suspend fun confirmCommunityReport(id: String) {
         val store = firestore ?: error("Firebase is not configured.")
-        val report = store.collection("communityReports").document(id).get().await()
-        val count = (report.getLong("confirmations") ?: 0L) + 1L
-        store.collection("communityReports").document(id).update("confirmations", count).await()
+        store.collection("communityReports").document(id)
+            .update("confirmations", FieldValue.increment(1))
+            .await()
     }
 
     suspend fun updateComplaintStatus(id: String, status: String) {
