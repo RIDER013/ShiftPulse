@@ -51,7 +51,7 @@ jobs:
 
   release:
     name: Build signed release APK
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     needs: verify
     runs-on: ubuntu-latest
     steps:
