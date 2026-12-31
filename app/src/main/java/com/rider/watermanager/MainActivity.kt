@@ -68,6 +68,7 @@ private fun RiderWaterManagerApp() {
     val scope = rememberCoroutineScope()
     val complaints by dao.observeComplaints().collectAsState(initial = emptyList())
     val reports by dao.observeReports().collectAsState(initial = emptyList())
+    val pendingSyncCount by dao.observePendingSyncCount().collectAsState(initial = 0)
     var tab by remember { mutableIntStateOf(0) }
     var area by remember { mutableStateOf("Surgana • W4") }
     val supplyEvents by dao.observeSupply(area).collectAsState(initial = emptyList())
@@ -201,6 +202,7 @@ private fun RiderWaterManagerApp() {
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
                         item { Text("Language selection is saved. Full translations are being added in a later implementation pass.", fontSize = 11.sp) }
+                        item { InfoCard("Pending cloud sync", pendingSyncCount.toString(), "Items waiting for a secure network connection") }
                         item { Text("Privacy • Help • About RIDER", fontSize = 12.sp) }
                     }
                     else -> {
