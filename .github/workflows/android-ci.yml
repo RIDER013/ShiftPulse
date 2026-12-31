@@ -1,20 +1,6 @@
 name: Android CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "**/*.kt"
-      - "**/*.kts"
-      - "**/*.java"
-      - "**/*.xml"
-      - "gradle/**"
-      - "gradlew"
-      - "gradlew.bat"
-      - "gradle.properties"
-      - "settings.gradle*"
-      - "build.gradle*"
-      - ".github/workflows/android-ci.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:
