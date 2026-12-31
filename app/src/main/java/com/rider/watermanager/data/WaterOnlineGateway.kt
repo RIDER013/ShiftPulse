@@ -76,6 +76,28 @@ class WaterOnlineGateway(context: Context) {
         store.collection("communityReports").document(id).update("verified", verified).await()
     }
 
+    suspend fun fetchSupply(area: String): List<SupplyEventEntity> {
+        val store = firestore ?: return emptyList()
+        return store.collection("supplyEvents")
+            .whereEqualTo("area", area)
+            .get()
+            .await()
+            .documents
+            .mapNotNull { document ->
+                val start = document.getLong("startsAt") ?: return@mapNotNull null
+                val end = document.getLong("endsAt") ?: return@mapNotNull null
+                SupplyEventEntity(
+                    id = document.id,
+                    area = document.getString("area") ?: area,
+                    status = document.getString("status") ?: "Published",
+                    startsAt = start,
+                    endsAt = end,
+                    note = document.getString("note") ?: "",
+                    updatedAt = document.getLong("updatedAt") ?: start
+                )
+            }
+    }
+
     suspend fun publishSupply(item: SupplyEventEntity) {
         val store = firestore ?: error("Firebase is not configured.")
         requireAdmin()
