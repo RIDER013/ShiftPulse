@@ -50,6 +50,10 @@ private fun RiderWaterManagerApp() {
     var notice by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("No water supply") }
     var description by remember { mutableStateOf("") }
+    var adminEmail by remember { mutableStateOf("") }
+    var adminPassword by remember { mutableStateOf("") }
+    var adminBusy by remember { mutableStateOf(false) }
+    var adminMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         WaterSyncScheduler.enqueue(context)
@@ -163,7 +167,13 @@ private fun RiderWaterManagerApp() {
                     else -> {
                         item { Text("Admin dashboard", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                         item { Text("Local demo admin mode. Secure admin access will require Firebase setup and role rules.", fontSize = 12.sp) }
-                        item { Row(verticalAlignment = Alignment.CenterVertically) { Text("Enable local admin tools", Modifier.weight(1f)); Switch(adminMode, onCheckedChange = { adminMode = it }) } }
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (adminMode) "Administrator authenticated" else "Administrator access", Modifier.weight(1f))
+                                if (adminMode) TextButton(onClick = { adminMode = false; notice = "Administrator signed out on this screen." }) { Text("Sign out") }
+                                else Button(onClick = { dialog = "admin_login" }) { Text("Sign in") }
+                            }
+                        }
                         item { InfoCard("Total complaints", complaints.size.toString(), "Stored on this device") }
                         item { InfoCard("Community reports", reports.size.toString(), "Stored on this device") }
                         if (adminMode) {
@@ -240,6 +250,52 @@ private fun RiderWaterManagerApp() {
                     }) { Text("Save") }
                 },
                 dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } }
+            )
+        }
+
+        if (dialog == "admin_login") {
+            AlertDialog(
+                onDismissRequest = { if (!adminBusy) dialog = "" },
+                title = { Text("Administrator sign in") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = adminEmail,
+                            onValueChange = { adminEmail = it },
+                            label = { Text("Admin email") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = adminPassword,
+                            onValueChange = { adminPassword = it },
+                            label = { Text("Password") },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                        )
+                        if (adminMessage.isNotBlank()) Text(adminMessage, color = MaterialTheme.colorScheme.error)
+                        Text("Only Firebase accounts with the admin custom claim can access these controls.", fontSize = 11.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !adminBusy && adminEmail.isNotBlank() && adminPassword.isNotBlank(), onClick = {
+                        adminBusy = true
+                        adminMessage = ""
+                        scope.launch {
+                            try {
+                                online.signInAdmin(adminEmail.trim(), adminPassword)
+                                adminMode = true
+                                dialog = ""
+                                adminPassword = ""
+                                notice = "Administrator authenticated."
+                            } catch (error: Exception) {
+                                adminMessage = error.message ?: "Sign in failed."
+                            } finally {
+                                adminBusy = false
+                            }
+                        }
+                    }) { Text(if (adminBusy) "Signing in…" else "Sign in") }
+                },
+                dismissButton = { TextButton(enabled = !adminBusy, onClick = { dialog = "" }) { Text("Cancel") } }
             )
         }
     }
