@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "complaints", indices = [Index("createdAt")])
@@ -110,6 +111,42 @@ interface WaterDao {
 
     @Query("UPDATE sync_queue SET attempts = attempts + 1 WHERE id = :id")
     suspend fun incrementSyncAttempt(id: String)
+
+    @Transaction
+    suspend fun saveComplaintAndQueue(item: ComplaintEntity, queueItem: SyncQueueEntity) {
+        saveComplaint(item)
+        enqueueSync(queueItem)
+    }
+
+    @Transaction
+    suspend fun saveReportAndQueue(item: CommunityReportEntity, queueItem: SyncQueueEntity) {
+        saveReport(item)
+        enqueueSync(queueItem)
+    }
+
+    @Transaction
+    suspend fun updateComplaintStatusAndQueue(id: String, status: String, queueItem: SyncQueueEntity) {
+        updateComplaintStatus(id, status)
+        enqueueSync(queueItem)
+    }
+
+    @Transaction
+    suspend fun verifyReportAndQueue(id: String, verified: Boolean, queueItem: SyncQueueEntity) {
+        verifyReport(id, verified)
+        enqueueSync(queueItem)
+    }
+
+    @Transaction
+    suspend fun confirmReportAndQueue(id: String, queueItem: SyncQueueEntity) {
+        confirmReport(id)
+        enqueueSync(queueItem)
+    }
+
+    @Transaction
+    suspend fun saveSupplyAndQueue(item: SupplyEventEntity, queueItem: SyncQueueEntity) {
+        saveSupply(item)
+        enqueueSync(queueItem)
+    }
 
     @Query("SELECT COUNT(*) FROM sync_queue")
     fun observePendingSyncCount(): Flow<Int>
