@@ -42,6 +42,25 @@ class WaterSyncWorker(
                                 createdAt = queued.createdAt
                             )
                         )
+                        "complaint_status" -> gateway.updateComplaintStatus(
+                            queued.targetId ?: queued.id,
+                            queued.value ?: error("Missing complaint status")
+                        )
+                        "report_verify" -> gateway.verifyCommunityReport(
+                            queued.targetId ?: queued.id,
+                            queued.value?.toBooleanStrictOrNull() ?: error("Missing report verification value")
+                        )
+                        "supply" -> gateway.publishSupply(
+                            SupplyEventEntity(
+                                id = queued.id,
+                                area = queued.area,
+                                status = queued.value ?: "Published",
+                                startsAt = queued.startsAt ?: error("Missing supply start"),
+                                endsAt = queued.endsAt ?: error("Missing supply end"),
+                                note = queued.note.orEmpty(),
+                                updatedAt = queued.createdAt
+                            )
+                        )
                         else -> {
                             dao.removeSync(queued.id)
                             return@forEach
