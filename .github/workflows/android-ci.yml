@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -58,46 +58,51 @@ jobs:
           RIDER_KEY_PASSWORD: ${{ secrets.RIDER_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          set +x
           for variable in RIDER_KEYSTORE_BASE64 RIDER_KEYSTORE_PASSWORD RIDER_KEY_ALIAS RIDER_KEY_PASSWORD; do
             if [ -z "${!variable:-}" ]; then
               echo "::error::$variable GitHub Actions secret is not configured."
               exit 1
             fi
           done
-          if ! printf '%s' "$RIDER_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rider-release-keystore"; then
-            echo "::error::RIDER_KEYSTORE_BASE64 is not valid base64."
+
+          KEYSTORE="$RUNNER_TEMP/rider-release-keystore"
+          STORE_LOG="$RUNNER_TEMP/keytool-store-diagnostic.log"
+          if ! printf '%s' "$RIDER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE" 2>/dev/null || [ ! -s "$KEYSTORE" ]; then
+            echo "::error::RIDER_KEYSTORE_BASE64 is invalid or decoded to an empty file."
             exit 1
           fi
-          KEYSTORE="$RUNNER_TEMP/rider-release-keystore"
-          test -s "$KEYSTORE"
-          set +e
-          KEYSTORE_DIAGNOSTIC="$(keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" 2>&1)"
-          KEYSTORE_STATUS=$?
-          set -e
-          if [ "$KEYSTORE_STATUS" -ne 0 ]; then
-            echo "::error::Release keystore validation failed. Keytool diagnostic follows; secret values are not printed."
-            printf '%s\n' "$KEYSTORE_DIAGNOSTIC" | sed -E 's/(password|storepass)[=: ]+[^ ]+/\1=[REDACTED]/Ig'
-            if printf '%s' "$KEYSTORE_DIAGNOSTIC" | grep -qi 'Invalid keystore format'; then
-              echo "::error::Decoded keystore is not a readable JKS/PKCS12 keystore (invalid format or wrong file content)."
-            elif printf '%s' "$KEYSTORE_DIAGNOSTIC" | grep -Eqi 'tampered with|password was incorrect|UnrecoverableKeyException'; then
-              echo "::error::RIDER_KEYSTORE_PASSWORD does not unlock the decoded keystore."
+          echo "PASS: Base64 decoded to a non-empty keystore file."
+
+          # Auto-detect first, then explicitly test both supported Android keystore formats.
+          if keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" >/dev/null 2>"$STORE_LOG"; then
+            if keytool -list -keystore "$KEYSTORE" -storetype JKS -storepass "$RIDER_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+              KEYSTORE_TYPE=JKS
             else
-              echo "::error::Keystore open failed for another keytool reason; inspect the diagnostic above."
+              KEYSTORE_TYPE=PKCS12
+            fi
+          elif keytool -list -keystore "$KEYSTORE" -storetype JKS -storepass "$RIDER_KEYSTORE_PASSWORD" >/dev/null 2>"$STORE_LOG"; then
+            KEYSTORE_TYPE=JKS
+          elif keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$RIDER_KEYSTORE_PASSWORD" >/dev/null 2>"$STORE_LOG"; then
+            KEYSTORE_TYPE=PKCS12
+          else
+            echo "::error::Keytool could not open the decoded keystore. Safe diagnostic follows:"
+            if [ -s "$STORE_LOG" ]; then
+              sed -E 's/(password|storepass|keypass)[=: ]+[^ ]+/\1=[REDACTED]/Ig' "$STORE_LOG"
+            else
+              echo "Keytool returned no diagnostic text."
             fi
             exit 1
           fi
-          if keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then
-            KEYSTORE_TYPE=JKS
-          else
-            KEYSTORE_TYPE=PKCS12
-          fi
-          if ! keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" -alias "$RIDER_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::RIDER_KEY_ALIAS does not match an entry in the production keystore."
-            echo "::group::Available keystore aliases (no secret values)"
-            keytool -list -keystore "$KEYSTORE" -storepass "$RIDER_KEYSTORE_PASSWORD" | sed -n '1,30p'
-            echo "::endgroup::"
+          echo "PASS: keystore opened; detected type $KEYSTORE_TYPE."
+
+          ALIAS_LOG="$RUNNER_TEMP/keytool-alias-diagnostic.log"
+          if ! keytool -list -keystore "$KEYSTORE" -storetype "$KEYSTORE_TYPE" -storepass "$RIDER_KEYSTORE_PASSWORD" -alias "$RIDER_KEY_ALIAS" >/dev/null 2>"$ALIAS_LOG"; then
+            echo "::error::Configured alias check failed. Keytool diagnostic:"
+            sed -E 's/(password|storepass|keypass)[=: ]+[^ ]+/\1=[REDACTED]/Ig' "$ALIAS_LOG"
             exit 1
           fi
+          echo "PASS: configured alias exists."
           {
             echo "RIDER_KEYSTORE_FILE=$KEYSTORE"
             echo "RIDER_KEYSTORE_TYPE=$KEYSTORE_TYPE"
@@ -206,7 +211,7 @@ jobs:
         api-level: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
