@@ -76,6 +76,44 @@ class WaterOnlineGateway(context: Context) {
         store.collection("communityReports").document(id).update("verified", verified).await()
     }
 
+    suspend fun fetchComplaints(admin: Boolean): List<ComplaintEntity> {
+        val store = firestore ?: return emptyList()
+        val userId = if (admin) {
+            requireAdmin()
+            null
+        } else requireUserId()
+        val query = if (admin) store.collection("complaints")
+            else store.collection("complaints").whereEqualTo("userId", userId)
+        return query.get().await().documents.mapNotNull { document ->
+            val id = document.getString("id") ?: document.id
+            ComplaintEntity(
+                id = id,
+                category = document.getString("category") ?: "Other",
+                description = document.getString("description") ?: "",
+                area = document.getString("area") ?: "",
+                status = document.getString("status") ?: "Submitted",
+                createdAt = document.getLong("createdAt") ?: System.currentTimeMillis(),
+                updatedAt = document.getLong("updatedAt") ?: System.currentTimeMillis()
+            )
+        }
+    }
+
+    suspend fun fetchCommunityReports(): List<CommunityReportEntity> {
+        val store = firestore ?: return emptyList()
+        requireUserId()
+        return store.collection("communityReports").get().await().documents.mapNotNull { document ->
+            CommunityReportEntity(
+                id = document.getString("id") ?: document.id,
+                category = document.getString("category") ?: "Other",
+                description = document.getString("description") ?: "",
+                area = document.getString("area") ?: "",
+                confirmations = (document.getLong("confirmations") ?: 0L).toInt(),
+                verified = document.getBoolean("verified") ?: false,
+                createdAt = document.getLong("createdAt") ?: System.currentTimeMillis()
+            )
+        }
+    }
+
     suspend fun fetchSupply(area: String): List<SupplyEventEntity> {
         val store = firestore ?: return emptyList()
         return store.collection("supplyEvents")
