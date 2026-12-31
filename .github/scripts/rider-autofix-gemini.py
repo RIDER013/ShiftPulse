@@ -343,26 +343,30 @@ DIAGNOSTIC LOGS:
     else:
         raise RuntimeError("Gemini exceeded the repository tool-call limit.")
     data = json.loads(text)
-    # A first no_safe_fix is not the final decision: ask Gemini for two bounded
-    # independent re-reviews using the full diagnostic/tool conversation.
+    # A first no_safe_fix is not the final decision. Run up to five independent
+    # re-reviews against the full evidence, requiring a genuinely different
+    # root-cause/repair analysis each time. The workflow_run retry cycle then
+    # reopens diagnosis with fresh CI logs after any candidate patch fails.
+    max_rechecks = 5
     recheck_attempts = 0
-    while data.get("status") == "no_safe_fix" and recheck_attempts < 2:
+    while data.get("status") == "no_safe_fix" and recheck_attempts < max_rechecks:
         recheck_attempts += 1
         contents.append({"role": "model", "parts": [{"text": text}]})
         contents.append({
             "role": "user",
             "parts": [{
                 "text": (
-                    "INDEPENDENT RE-REVIEW " + str(recheck_attempts) + " OF 2. "
-                    "Your previous answer was no_safe_fix. Re-examine the original CI evidence, "
-                    "the exact failing commit versus current main, and every source/test file already "
-                    "returned by repository tools. Check whether the diagnosis stopped too early, "
-                    "whether a different production root cause is supported, or whether a minimal "
-                    "safe production patch can be proven from the available evidence. Do not repeat "
-                    "the previous conclusion without reassessing it. Do not invent missing code or "
-                    "claim tests ran. If source evidence genuinely remains insufficient, return "
-                    "no_safe_fix with the precise missing evidence. If the defect is already fixed "
-                    "on main, return already_fixed. Otherwise return the smallest proven unified diff. "
+                    "INDEPENDENT SAFE-ALTERNATIVE REVIEW " + str(recheck_attempts) + " OF " + str(max_rechecks) + ". "
+                    "Your previous answer was no_safe_fix. Do not stop at the first plausible explanation. "
+                    "Re-examine the original CI evidence, the exact failing commit versus current main, "
+                    "and all source/test files already returned by repository tools. Deliberately explore "
+                    "a different supported root-cause hypothesis and a different minimal repair approach "
+                    "from prior reviews. Prefer a safe code/configuration correction that preserves app "
+                    "identity, signing continuity, data, privacy, and tests. Never weaken tests or bypass "
+                    "CI. Do not invent missing code or claim tests ran. If a safe patch is proven, return "
+                    "the smallest unified diff. If the defect is already fixed on main, return "
+                    "already_fixed. Only return no_safe_fix after exhausting distinct evidence-backed "
+                    "safe alternatives, and state exactly what evidence or permission is missing. "
                     "Preserve every mandatory RIDER repair policy and the exact JSON schema."
                 )
             }]
@@ -411,7 +415,7 @@ DIAGNOSTIC LOGS:
         if not text:
             raise RuntimeError("Gemini re-review returned an empty response.")
         data = json.loads(text)
-    print(f"Gemini no_safe_fix re-review attempts: {recheck_attempts}")
+    print(f"Gemini safe-alternative re-review attempts: {recheck_attempts}/{max_rechecks}")
     status = data.get("status")
     summary = scrub(str(data.get("summary", "")))
     diagnosis = scrub(str(data.get("diagnosis", "")))
