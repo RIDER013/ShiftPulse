@@ -55,6 +55,42 @@ class WaterOnlineGateway(context: Context) {
         ).await()
     }
 
+    suspend fun updateComplaintStatus(id: String, status: String) {
+        val store = firestore ?: error("Firebase is not configured.")
+        requireAdmin()
+        store.collection("complaints").document(id).update(
+            mapOf("status" to status, "updatedAt" to System.currentTimeMillis())
+        ).await()
+    }
+
+    suspend fun verifyCommunityReport(id: String, verified: Boolean) {
+        val store = firestore ?: error("Firebase is not configured.")
+        requireAdmin()
+        store.collection("communityReports").document(id).update("verified", verified).await()
+    }
+
+    suspend fun publishSupply(item: SupplyEventEntity) {
+        val store = firestore ?: error("Firebase is not configured.")
+        requireAdmin()
+        store.collection("supplyEvents").document(item.id).set(
+            mapOf(
+                "id" to item.id,
+                "area" to item.area,
+                "status" to item.status,
+                "startsAt" to item.startsAt,
+                "endsAt" to item.endsAt,
+                "note" to item.note,
+                "updatedAt" to item.updatedAt
+            )
+        ).await()
+    }
+
+    private suspend fun requireAdmin() {
+        val user = auth?.currentUser ?: error("Administrator session expired.")
+        val claims = user.getIdToken(true).await().claims
+        check(claims["admin"] == true) { "Administrator permission is required." }
+    }
+
     suspend fun submitCommunityReport(item: CommunityReportEntity) {
         val store = firestore ?: error("Firebase is not configured. Report is saved offline.")
         val userId = requireUserId()
