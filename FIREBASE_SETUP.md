@@ -7,8 +7,12 @@ Firebase is optional. The app keeps resident submissions in Room when no Firebas
 2. Enable **Authentication → Anonymous** for resident submission sessions.
 3. Enable **Authentication → Email/Password** for administrator accounts.
 4. Create a Cloud Firestore database.
-5. Add the Firebase Android configuration file as `app/google-services.json` in the repository or provide equivalent FirebaseOptions initialization in the build.
-6. Add the Google Services Gradle plugin to the root and app Gradle plugin blocks when the configuration file is ready.
+5. Copy the Firebase Android client values into GitHub Actions repository secrets:
+   - `RIDER_FIREBASE_API_KEY`
+   - `RIDER_FIREBASE_APP_ID`
+   - `RIDER_FIREBASE_PROJECT_ID`
+   - `RIDER_FIREBASE_SENDER_ID`
+6. For local builds, provide the same values as Gradle properties in your local `~/.gradle/gradle.properties`. Do not commit them. The app initializes Firebase from these values when all four are present.
 
 Firebase Android client keys are identifiers, not admin credentials. Never place service-account JSON or private admin credentials in the APK or repository.
 
