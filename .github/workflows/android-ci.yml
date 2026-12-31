@@ -34,31 +34,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check for Gradle wrapper
-        id: gradle-check
-        shell: bash
-        run: |
-          if [[ -f ./gradlew ]]; then
-            chmod +x ./gradlew
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Android Gradle wrapper is not present yet; verification is skipped until the app project is added."
-          fi
-
       - name: Set up JDK 21
-        if: steps.gradle-check.outputs.available == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle
-        if: steps.gradle-check.outputs.available == 'true'
+      - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
 
-      - name: Run unit tests and Android lint
-        if: steps.gradle-check.outputs.available == 'true'
-        shell: bash
-        run: |
-          ./gradlew testDebugUnitTest lintDebug --no-daemon
+      - name: Run unit tests, lint, and assemble APK
+        run: gradle testDebugUnitTest lintDebug assembleDebug --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-water-manager-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
