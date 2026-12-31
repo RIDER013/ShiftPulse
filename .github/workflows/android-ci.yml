@@ -10,7 +10,7 @@ on:
       build_release:
         description: "Build signed Release APK and marketplace source ZIP"
         required: false
-        default: false
+        default: true
         type: boolean
 
 permissions:
