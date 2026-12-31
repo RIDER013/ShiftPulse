@@ -49,7 +49,30 @@ private fun riderText(value: String, language: String): String {
         "Sign in" to "लॉगिन", "Sign out" to "लॉगआउट",
         "Complaint management" to "तक्रार व्यवस्थापन",
         "Report verification" to "अहवाल पडताळणी",
-        "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा"
+        "Publish supply schedule" to "पाणीपुरवठा वेळापत्रक प्रसिद्ध करा",
+        "SCHEDULE PREVIEW" to "वेळापत्रक पूर्वदृश्य",
+        "Published schedule • " to "प्रसिद्ध वेळापत्रक • ",
+        "No confirmed schedule" to "पुष्टी केलेले वेळापत्रक नाही",
+        "No official supply time has been published for this area." to "या परिसरासाठी अधिकृत पाणीपुरवठ्याची वेळ प्रसिद्ध झालेली नाही.",
+        "Official supply announcements for " to "अधिकृत पाणीपुरवठा सूचना: ",
+        "Resident-submitted information. It is not an official supply announcement." to "रहिवाशांनी दिलेली माहिती. ही अधिकृत पाणीपुरवठा सूचना नाही.",
+        "＋ New complaint" to "＋ नवीन तक्रार",
+        "Core screens are translated; some detailed messages may still appear in English." to "मुख्य स्क्रीनचे भाषांतर केले आहे; काही तपशील इंग्रजीत दिसू शकतात.",
+        "Privacy • Help • About RIDER" to "गोपनीयता • मदत • RIDER बद्दल",
+        "Administrator access is protected by Firebase email sign-in and the admin custom claim." to "प्रशासक प्रवेश Firebase ईमेल लॉगिन आणि admin custom claim द्वारे सुरक्षित आहे.",
+        "Category" to "प्रकार",
+        "Details (optional)" to "तपशील (ऐच्छिक)",
+        "Save" to "जतन करा",
+        "Cancel" to "रद्द करा",
+        "Date (yyyy-MM-dd)" to "दिनांक (yyyy-MM-dd)",
+        "Start time (HH:mm)" to "सुरुवातीची वेळ (HH:mm)",
+        "End time (HH:mm)" to "समाप्तीची वेळ (HH:mm)",
+        "Announcement note" to "सूचना मजकूर",
+        "Save schedule" to "वेळापत्रक जतन करा",
+        "Administrator sign in" to "प्रशासक लॉगिन",
+        "Admin email" to "प्रशासक ईमेल",
+        "Password" to "पासवर्ड",
+        "Only Firebase accounts with the admin custom claim can access these controls." to "फक्त admin custom claim असलेल्या Firebase खात्यांनाच या सुविधा वापरता येतात."
     )
     val hi = mapOf(
         "Home" to "होम", "Schedule" to "समय-सारणी", "Community" to "समुदाय",
@@ -70,7 +93,30 @@ private fun riderText(value: String, language: String): String {
         "Sign in" to "लॉगिन", "Sign out" to "लॉगआउट",
         "Complaint management" to "शिकायत प्रबंधन",
         "Report verification" to "रिपोर्ट सत्यापन",
-        "Publish supply schedule" to "जल आपूर्ति समय-सारणी प्रकाशित करें"
+        "Publish supply schedule" to "जल आपूर्ति समय-सारणी प्रकाशित करें",
+        "SCHEDULE PREVIEW" to "समय-सारणी पूर्वावलोकन",
+        "Published schedule • " to "प्रकाशित समय-सारणी • ",
+        "No confirmed schedule" to "कोई पुष्टि की गई समय-सारणी नहीं",
+        "No official supply time has been published for this area." to "इस क्षेत्र के लिए आधिकारिक जल आपूर्ति समय प्रकाशित नहीं हुआ है।",
+        "Official supply announcements for " to "के लिए आधिकारिक जल आपूर्ति सूचना: ",
+        "Resident-submitted information. It is not an official supply announcement." to "निवासियों द्वारा दी गई जानकारी। यह आधिकारिक जल आपूर्ति सूचना नहीं है।",
+        "＋ New complaint" to "＋ नई शिकायत",
+        "Core screens are translated; some detailed messages may still appear in English." to "मुख्य स्क्रीन का अनुवाद किया गया है; कुछ विवरण अंग्रेज़ी में दिख सकते हैं।",
+        "Privacy • Help • About RIDER" to "गोपनीयता • सहायता • RIDER के बारे में",
+        "Administrator access is protected by Firebase email sign-in and the admin custom claim." to "एडमिन एक्सेस Firebase ईमेल लॉगिन और admin custom claim से सुरक्षित है।",
+        "Category" to "श्रेणी",
+        "Details (optional)" to "विवरण (वैकल्पिक)",
+        "Save" to "सहेजें",
+        "Cancel" to "रद्द करें",
+        "Date (yyyy-MM-dd)" to "तारीख (yyyy-MM-dd)",
+        "Start time (HH:mm)" to "शुरू होने का समय (HH:mm)",
+        "End time (HH:mm)" to "समाप्ति का समय (HH:mm)",
+        "Announcement note" to "सूचना विवरण",
+        "Save schedule" to "समय-सारणी सहेजें",
+        "Administrator sign in" to "एडमिन लॉगिन",
+        "Admin email" to "एडमिन ईमेल",
+        "Password" to "पासवर्ड",
+        "Only Firebase accounts with the admin custom claim can access these controls." to "केवल admin custom claim वाले Firebase खाते ही इन सुविधाओं का उपयोग कर सकते हैं।"
     )
     return (if (language == "MR") mr else hi)[value] ?: value
 }
@@ -268,7 +314,7 @@ private fun RiderWaterManagerApp() {
                     }
                     3 -> {
                         item { Text(riderText("Complaints", language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { Button(onClick = { category = "No water supply"; description = ""; dialog = "complaint" }, modifier = Modifier.fillMaxWidth()) { Text("＋ New complaint") } }
+                        item { Button(onClick = { category = "No water supply"; description = ""; dialog = "complaint" }, modifier = Modifier.fillMaxWidth()) { Text(riderText("＋ New complaint", language)) } }
                         if (complaints.isEmpty()) item { EmptyCard("No complaints", "New complaints will appear here with a tracking ID.") }
                         items(complaints, key = { it.id }) { ComplaintCard(it) }
                     }
@@ -386,7 +432,7 @@ private fun RiderWaterManagerApp() {
                                 }
                             }
                         }
-                        OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Details (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                        OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(riderText("Details (optional)", language)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         Text("Area: " + area, fontSize = 11.sp)
                     }
                 },
@@ -409,9 +455,9 @@ private fun RiderWaterManagerApp() {
                             description = ""
                             dialog = ""
                         }
-                    }) { Text("Save") }
+                    }) { Text(riderText("Save", language)) }
                 },
-                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text(riderText("Cancel", language)) } }
             )
         }
 
@@ -422,10 +468,10 @@ private fun RiderWaterManagerApp() {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Area: " + area, fontSize = 12.sp)
-                        OutlinedTextField(value = supplyDate, onValueChange = { supplyDate = it }, label = { Text("Date (yyyy-MM-dd)") }, singleLine = true)
-                        OutlinedTextField(value = supplyStart, onValueChange = { supplyStart = it }, label = { Text("Start time (HH:mm)") }, singleLine = true)
-                        OutlinedTextField(value = supplyEnd, onValueChange = { supplyEnd = it }, label = { Text("End time (HH:mm)") }, singleLine = true)
-                        OutlinedTextField(value = supplyNote, onValueChange = { supplyNote = it }, label = { Text("Announcement note") })
+                        OutlinedTextField(value = supplyDate, onValueChange = { supplyDate = it }, label = { Text(riderText("Date (yyyy-MM-dd)", language)) }, singleLine = true)
+                        OutlinedTextField(value = supplyStart, onValueChange = { supplyStart = it }, label = { Text(riderText("Start time (HH:mm)", language)) }, singleLine = true)
+                        OutlinedTextField(value = supplyEnd, onValueChange = { supplyEnd = it }, label = { Text(riderText("End time (HH:mm)", language)) }, singleLine = true)
+                        OutlinedTextField(value = supplyNote, onValueChange = { supplyNote = it }, label = { Text(riderText("Announcement note", language)) })
                     }
                 },
                 confirmButton = {
@@ -457,28 +503,28 @@ private fun RiderWaterManagerApp() {
                                 dialog = ""
                             }
                         }
-                    }) { Text("Save schedule") }
+                    }) { Text(riderText("Save schedule", language)) }
                 },
-                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text(riderText("Cancel", language)) } }
             )
         }
 
         if (dialog == "admin_login") {
             AlertDialog(
                 onDismissRequest = { if (!adminBusy) dialog = "" },
-                title = { Text("Administrator sign in") },
+                title = { Text(riderText("Administrator sign in", language)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = adminEmail,
                             onValueChange = { adminEmail = it },
-                            label = { Text("Admin email") },
+                            label = { Text(riderText("Admin email", language)) },
                             singleLine = true
                         )
                         OutlinedTextField(
                             value = adminPassword,
                             onValueChange = { adminPassword = it },
-                            label = { Text("Password") },
+                            label = { Text(riderText("Password", language)) },
                             singleLine = true,
                             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
                         )
@@ -505,7 +551,7 @@ private fun RiderWaterManagerApp() {
                         }
                     }) { Text(if (adminBusy) "Signing in…" else "Sign in") }
                 },
-                dismissButton = { TextButton(enabled = !adminBusy, onClick = { dialog = "" }) { Text("Cancel") } }
+                dismissButton = { TextButton(enabled = !adminBusy, onClick = { dialog = "" }) { Text(riderText("Cancel", language)) } }
             )
         }
     }
