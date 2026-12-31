@@ -224,7 +224,13 @@ private fun RiderWaterManagerApp() {
                                         Text(c.category + " • " + c.area)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             listOf("Submitted", "In progress", "Resolved").forEach { status ->
-                                                TextButton(onClick = { scope.launch { dao.updateComplaintStatus(c.id, status); notice = "Updated " + c.id } }) { Text(status, fontSize = 10.sp) }
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        dao.updateComplaintStatus(c.id, status)
+                                                        if (online.isConfigured()) runCatching { online.updateComplaintStatus(c.id, status) }
+                                                        notice = "Updated " + c.id + " locally; cloud update attempted."
+                                                    }
+                                                }) { Text(status, fontSize = 10.sp) }
                                             }
                                         }
                                     }
@@ -235,7 +241,13 @@ private fun RiderWaterManagerApp() {
                                 Card {
                                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) { Text(report.category, fontWeight = FontWeight.Bold); Text(report.area, fontSize = 11.sp) }
-                                        Checkbox(checked = report.verified, onCheckedChange = { checked -> scope.launch { dao.verifyReport(report.id, checked) } })
+                                        Checkbox(checked = report.verified, onCheckedChange = { checked ->
+                                            scope.launch {
+                                                dao.verifyReport(report.id, checked)
+                                                if (online.isConfigured()) runCatching { online.verifyCommunityReport(report.id, checked) }
+                                                notice = "Report verification updated locally; cloud update attempted."
+                                            }
+                                        })
                                     }
                                 }
                             }
@@ -314,8 +326,10 @@ private fun RiderWaterManagerApp() {
                             notice = "Enter a valid date and an end time after the start time."
                         } else {
                             scope.launch {
-                                dao.saveSupply(SupplyEventEntity(UUID.randomUUID().toString(), area, "Published", start, end, supplyNote.trim()))
-                                notice = "Schedule saved on this device. Cloud publishing will follow Firebase admin sync."
+                                val event = SupplyEventEntity(UUID.randomUUID().toString(), area, "Published", start, end, supplyNote.trim())
+                                dao.saveSupply(event)
+                                val cloudResult = if (online.isConfigured()) runCatching { online.publishSupply(event) } else Result.failure(IllegalStateException("Firebase is not configured."))
+                                notice = if (cloudResult.isSuccess) "Schedule published to cloud." else "Schedule saved locally. Cloud publishing is pending Firebase setup or connection."
                                 dialog = ""
                             }
                         }
