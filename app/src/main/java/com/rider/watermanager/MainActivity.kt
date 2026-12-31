@@ -115,6 +115,16 @@ private fun RiderWaterManagerApp() {
             }
         }
     }
+    LaunchedEffect(adminMode) {
+        if (online.isConfigured()) {
+            runCatching { online.fetchComplaints(adminMode) }.getOrDefault(emptyList()).forEach { item ->
+                dao.saveComplaint(item)
+            }
+            runCatching { online.fetchCommunityReports() }.getOrDefault(emptyList()).forEach { item ->
+                dao.saveReport(item)
+            }
+        }
+    }
 
     val scheme = if (dark) darkColorScheme(primary = RiderAqua, secondary = RiderAqua) else lightColorScheme(primary = RiderBlue, secondary = RiderAqua)
     MaterialTheme(colorScheme = scheme) {
