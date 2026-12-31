@@ -526,7 +526,7 @@ private fun RiderWaterManagerApp() {
                 title = { Text(riderText(if (isComplaint) "New complaint" else "Community report", language)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Category", fontWeight = FontWeight.SemiBold)
+                        Text(riderText("Category", language), fontWeight = FontWeight.SemiBold)
                         var expanded by remember { mutableStateOf(false) }
                         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                             OutlinedTextField(value = riderText(category, language), onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) })
