@@ -266,6 +266,7 @@ private fun RiderWaterManagerApp() {
     var supplyEnd by remember { mutableStateOf("08:00") }
     var supplyDate by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())) }
     var supplyNote by remember { mutableStateOf("") }
+    var settingsLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         WaterSyncScheduler.enqueue(context)
@@ -278,11 +279,14 @@ private fun RiderWaterManagerApp() {
         area = dao.getSetting("area") ?: area
         dark = dao.getSetting("dark") == "true"
         language = dao.getSetting("language") ?: "EN"
+        settingsLoaded = true
     }
-    LaunchedEffect(area, dark, language) {
-        dao.saveSetting(AppSettingEntity("area", area))
-        dao.saveSetting(AppSettingEntity("dark", dark.toString()))
-        dao.saveSetting(AppSettingEntity("language", language))
+    LaunchedEffect(area, dark, language, settingsLoaded) {
+        if (settingsLoaded) {
+            dao.saveSetting(AppSettingEntity("area", area))
+            dao.saveSetting(AppSettingEntity("dark", dark.toString()))
+            dao.saveSetting(AppSettingEntity("language", language))
+        }
     }
     LaunchedEffect(area) {
         if (online.isConfigured()) {
