@@ -160,12 +160,22 @@ jobs:
       - name: Validate Gemini AutoFix helper syntax
         run: python -m py_compile .github/scripts/rider-autofix-gemini.py
 
+      - name: Create scoped GitHub App read token
+        id: repo_access
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RIDER_GITHUB_APP_ID }}
+          private-key: ${{ secrets.RIDER_GITHUB_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Water-Manager-
+          permission-contents: read
+
       - name: Ask Gemini Free Tier to diagnose and prepare a guarded patch
         id: gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.8-flash
-          GITHUB_READ_TOKEN: ${{ github.token }}
+          GITHUB_READ_TOKEN: ${{ steps.repo_access.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
           SOURCE_HEAD_SHA: ${{ steps.source.outputs.head_sha }}
