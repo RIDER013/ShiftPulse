@@ -21,7 +21,8 @@ class WaterSyncWorker(
         if (!gateway.isConfigured()) return Result.success()
 
         return try {
-            dao.pendingSyncItems().forEach { queued ->
+            val batch = dao.pendingSyncItems()
+            batch.forEach { queued ->
                 try {
                     when (queued.kind) {
                         "complaint" -> gateway.submitComplaint(
@@ -77,7 +78,7 @@ class WaterSyncWorker(
                     return Result.retry()
                 }
             }
-            Result.success()
+            if (batch.size == 50) Result.retry() else Result.success()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
