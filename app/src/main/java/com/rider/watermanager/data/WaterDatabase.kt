@@ -48,6 +48,17 @@ data class SupplyEventEntity(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "sync_queue", indices = [Index("createdAt")])
+data class SyncQueueEntity(
+    @PrimaryKey val id: String,
+    val kind: String,
+    val category: String,
+    val description: String,
+    val area: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    val attempts: Int = 0
+)
+
 @Entity(tableName = "app_settings")
 data class AppSettingEntity(
     @PrimaryKey val key: String,
@@ -83,6 +94,21 @@ interface WaterDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveSupply(item: SupplyEventEntity)
 
+    @Query("SELECT * FROM sync_queue ORDER BY createdAt LIMIT 50")
+    suspend fun pendingSyncItems(): List<SyncQueueEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun enqueueSync(item: SyncQueueEntity)
+
+    @Query("DELETE FROM sync_queue WHERE id = :id")
+    suspend fun removeSync(id: String)
+
+    @Query("UPDATE sync_queue SET attempts = attempts + 1 WHERE id = :id")
+    suspend fun incrementSyncAttempt(id: String)
+
+    @Query("SELECT COUNT(*) FROM sync_queue")
+    fun observePendingSyncCount(): Flow<Int>
+
     @Query("SELECT value FROM app_settings WHERE key = :key LIMIT 1")
     suspend fun getSetting(key: String): String?
 
@@ -91,8 +117,8 @@ interface WaterDao {
 }
 
 @Database(
-    entities = [ComplaintEntity::class, CommunityReportEntity::class, SupplyEventEntity::class, AppSettingEntity::class],
-    version = 1,
+    entities = [ComplaintEntity::class, CommunityReportEntity::class, SupplyEventEntity::class, AppSettingEntity::class, SyncQueueEntity::class],
+    version = 2,
     exportSchema = true
 )
 abstract class WaterDatabase : RoomDatabase() {
@@ -101,13 +127,20 @@ abstract class WaterDatabase : RoomDatabase() {
     companion object {
         @Volatile private var INSTANCE: WaterDatabase? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS sync_queue (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, area TEXT NOT NULL, createdAt INTEGER NOT NULL, attempts INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sync_queue_createdAt ON sync_queue(createdAt)")
+            }
+        }
+
         fun get(context: Context): WaterDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     WaterDatabase::class.java,
                     "rider-water-manager.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
     }
 }
