@@ -32,6 +32,7 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
+                storeType = providers.environmentVariable("RIDER_KEYSTORE_TYPE").orElse("JKS").get()
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
