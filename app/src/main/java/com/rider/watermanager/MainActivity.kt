@@ -41,6 +41,7 @@ private fun RiderWaterManagerApp() {
     val scope = rememberCoroutineScope()
     val complaints by dao.observeComplaints().collectAsState(initial = emptyList())
     val reports by dao.observeReports().collectAsState(initial = emptyList())
+    val supplyEvents by dao.observeSupply(area).collectAsState(initial = emptyList())
     var tab by remember { mutableIntStateOf(0) }
     var area by remember { mutableStateOf("Surgana • W4") }
     var dark by remember { mutableStateOf(false) }
@@ -54,6 +55,10 @@ private fun RiderWaterManagerApp() {
     var adminPassword by remember { mutableStateOf("") }
     var adminBusy by remember { mutableStateOf(false) }
     var adminMessage by remember { mutableStateOf("") }
+    var supplyStart by remember { mutableStateOf("06:30") }
+    var supplyEnd by remember { mutableStateOf("08:00") }
+    var supplyDate by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())) }
+    var supplyNote by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         WaterSyncScheduler.enqueue(context)
@@ -123,10 +128,17 @@ private fun RiderWaterManagerApp() {
                     }
                     1 -> {
                         item { Text("Supply schedule", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                        item { InfoCard("Today", "6:30 AM – 8:00 AM", "Planned estimate") }
-                        item { Text("Weekly plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                        listOf("Monday" to "6:30 AM", "Tuesday" to "6:30 AM", "Wednesday" to "6:30 AM", "Thursday" to "7:00 AM", "Friday" to "6:30 AM", "Saturday" to "6:30 AM", "Sunday" to "As announced").forEach { (day, time) ->
-                            item { InfoCard(day, time, "Planned") }
+                        item { Text("Official supply announcements for " + area, fontSize = 12.sp) }
+                        if (supplyEvents.isEmpty()) {
+                            item { EmptyCard("No official schedule published", "The local sample schedule is not a confirmed supply announcement.") }
+                        } else {
+                            items(supplyEvents, key = { it.id }) { event ->
+                                InfoCard(
+                                    java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault()).format(java.util.Date(event.startsAt)),
+                                    java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(event.startsAt)) + " – " + java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(event.endsAt)),
+                                    event.status + if (event.note.isBlank()) "" else " • " + event.note
+                                )
+                            }
                         }
                     }
                     2 -> {
@@ -200,7 +212,7 @@ private fun RiderWaterManagerApp() {
                                     }
                                 }
                             }
-                            item { OutlinedButton(onClick = { notice = "Supply schedule editor will be connected in the next pass." }, modifier = Modifier.fillMaxWidth()) { Text("Supply controls") } }
+                            item { Button(onClick = { dialog = "supply" }, modifier = Modifier.fillMaxWidth()) { Text("＋ Publish supply schedule") } }
                         }
                     }
                 }
@@ -248,6 +260,39 @@ private fun RiderWaterManagerApp() {
                             dialog = ""
                         }
                     }) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } }
+            )
+        }
+
+        if (dialog == "supply") {
+            AlertDialog(
+                onDismissRequest = { dialog = "" },
+                title = { Text("Publish supply schedule") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Area: " + area, fontSize = 12.sp)
+                        OutlinedTextField(value = supplyDate, onValueChange = { supplyDate = it }, label = { Text("Date (yyyy-MM-dd)") }, singleLine = true)
+                        OutlinedTextField(value = supplyStart, onValueChange = { supplyStart = it }, label = { Text("Start time (HH:mm)") }, singleLine = true)
+                        OutlinedTextField(value = supplyEnd, onValueChange = { supplyEnd = it }, label = { Text("End time (HH:mm)") }, singleLine = true)
+                        OutlinedTextField(value = supplyNote, onValueChange = { supplyNote = it }, label = { Text("Announcement note") })
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val parser = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { isLenient = false }
+                        val start = runCatching { parser.parse("$supplyDate $supplyStart")?.time }.getOrNull()
+                        val end = runCatching { parser.parse("$supplyDate $supplyEnd")?.time }.getOrNull()
+                        if (start == null || end == null || end <= start) {
+                            notice = "Enter a valid date and an end time after the start time."
+                        } else {
+                            scope.launch {
+                                dao.saveSupply(SupplyEventEntity(UUID.randomUUID().toString(), area, "Published", start, end, supplyNote.trim()))
+                                notice = "Schedule saved on this device. Cloud publishing will follow Firebase admin sync."
+                                dialog = ""
+                            }
+                        }
+                    }) { Text("Save schedule") }
                 },
                 dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } }
             )
