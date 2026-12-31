@@ -118,7 +118,13 @@ private fun riderText(value: String, language: String): String {
         "Area: " to "परिसर: ",
         "Signing in…" to "लॉगिन होत आहे…",
         "Report a water issue" to "पाण्याच्या समस्येची तक्रार करा",
-        "Share a community report" to "समुदाय अहवाल शेअर करा"
+        "Share a community report" to "समुदाय अहवाल शेअर करा",
+        "Privacy" to "गोपनीयता",
+        "Help" to "मदत",
+        "About" to "माहिती",
+        "Your complaints and community reports are stored on this device first. When Firebase is configured, the app syncs the required records to your project. Do not submit passwords or sensitive personal information in report descriptions." to "तुमच्या तक्रारी आणि समुदाय अहवाल आधी या डिव्हाइसवर जतन होतात. Firebase सेट केल्यावर आवश्यक नोंदी तुमच्या प्रोजेक्टमध्ये सिंक होतात. अहवालात पासवर्ड किंवा संवेदनशील वैयक्तिक माहिती देऊ नका.",
+        "Use Schedule for published supply times, Community for resident reports, Complaints to track your issue, and Profile to change language, theme, and area." to "प्रसिद्ध पाणीपुरवठ्याच्या वेळांसाठी वेळापत्रक, रहिवाशांच्या अहवालांसाठी समुदाय, तक्रारीचा मागोवा घेण्यासाठी तक्रारी आणि भाषा, थीम व परिसर बदलण्यासाठी प्रोफाइल वापरा.",
+        "RIDER Water Manager helps residents view supply announcements and report local water-service issues. Community reports are not official supply announcements." to "RIDER Water Manager रहिवाशांना पाणीपुरवठ्याच्या सूचना पाहण्यास आणि स्थानिक समस्या नोंदवण्यास मदत करते. समुदाय अहवाल अधिकृत पाणीपुरवठा सूचना नाहीत."
     )
     val hi = mapOf(
         "Home" to "होम", "Schedule" to "समय-सारणी", "Community" to "समुदाय",
@@ -208,7 +214,13 @@ private fun riderText(value: String, language: String): String {
         "Area: " to "क्षेत्र: ",
         "Signing in…" to "लॉगिन हो रहा है…",
         "Report a water issue" to "पानी की समस्या की शिकायत करें",
-        "Share a community report" to "सामुदायिक रिपोर्ट साझा करें"
+        "Share a community report" to "सामुदायिक रिपोर्ट साझा करें",
+        "Privacy" to "गोपनीयता",
+        "Help" to "सहायता",
+        "About" to "जानकारी",
+        "Your complaints and community reports are stored on this device first. When Firebase is configured, the app syncs the required records to your project. Do not submit passwords or sensitive personal information in report descriptions." to "आपकी शिकायतें और सामुदायिक रिपोर्ट पहले इस डिवाइस पर सहेजी जाती हैं। Firebase सेट होने पर आवश्यक रिकॉर्ड आपके प्रोजेक्ट में सिंक होते हैं। रिपोर्ट में पासवर्ड या संवेदनशील व्यक्तिगत जानकारी न दें।",
+        "Use Schedule for published supply times, Community for resident reports, Complaints to track your issue, and Profile to change language, theme, and area." to "प्रकाशित जल आपूर्ति समय के लिए समय-सारणी, निवासियों की रिपोर्ट के लिए समुदाय, शिकायत का पता लगाने के लिए शिकायतें और भाषा, थीम व क्षेत्र बदलने के लिए प्रोफ़ाइल का उपयोग करें।",
+        "RIDER Water Manager helps residents view supply announcements and report local water-service issues. Community reports are not official supply announcements." to "RIDER Water Manager निवासियों को जल आपूर्ति सूचनाएं देखने और स्थानीय समस्याएं दर्ज करने में मदद करता है। सामुदायिक रिपोर्ट आधिकारिक जल आपूर्ति सूचनाएं नहीं हैं।"
     )
     return (if (language == "MR") mr else hi)[value] ?: value
 }
@@ -607,12 +619,12 @@ private fun RiderWaterManagerApp() {
                 title = { Text("RIDER Water Manager") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Privacy")
-                        Text("Your complaints and community reports are stored on this device first. When Firebase is configured, the app syncs the required records to your project. Do not submit passwords or sensitive personal information in report descriptions.")
-                        Text("Help")
-                        Text("Use Schedule for published supply times, Community for resident reports, Complaints to track your issue, and Profile to change language, theme, and area.")
-                        Text("About")
-                        Text("RIDER Water Manager helps residents view supply announcements and report local water-service issues. Community reports are not official supply announcements.")
+                        Text(riderText("Privacy", language))
+                        Text(riderText("Your complaints and community reports are stored on this device first. When Firebase is configured, the app syncs the required records to your project. Do not submit passwords or sensitive personal information in report descriptions.", language))
+                        Text(riderText("Help", language))
+                        Text(riderText("Use Schedule for published supply times, Community for resident reports, Complaints to track your issue, and Profile to change language, theme, and area.", language))
+                        Text(riderText("About", language))
+                        Text(riderText("RIDER Water Manager helps residents view supply announcements and report local water-service issues. Community reports are not official supply announcements.", language))
                     }
                 },
                 confirmButton = {
