@@ -56,7 +56,12 @@ data class SyncQueueEntity(
     val description: String,
     val area: String,
     val createdAt: Long = System.currentTimeMillis(),
-    val attempts: Int = 0
+    val attempts: Int = 0,
+    val targetId: String? = null,
+    val value: String? = null,
+    val startsAt: Long? = null,
+    val endsAt: Long? = null,
+    val note: String? = null
 )
 
 @Entity(tableName = "app_settings")
@@ -118,7 +123,7 @@ interface WaterDao {
 
 @Database(
     entities = [ComplaintEntity::class, CommunityReportEntity::class, SupplyEventEntity::class, AppSettingEntity::class, SyncQueueEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class WaterDatabase : RoomDatabase() {
@@ -134,13 +139,23 @@ abstract class WaterDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sync_queue ADD COLUMN targetId TEXT")
+                db.execSQL("ALTER TABLE sync_queue ADD COLUMN value TEXT")
+                db.execSQL("ALTER TABLE sync_queue ADD COLUMN startsAt INTEGER")
+                db.execSQL("ALTER TABLE sync_queue ADD COLUMN endsAt INTEGER")
+                db.execSQL("ALTER TABLE sync_queue ADD COLUMN note TEXT")
+            }
+        }
+
         fun get(context: Context): WaterDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     WaterDatabase::class.java,
                     "rider-water-manager.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }
