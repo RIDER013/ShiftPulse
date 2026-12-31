@@ -108,6 +108,13 @@ private fun RiderWaterManagerApp() {
         dao.saveSetting(AppSettingEntity("dark", dark.toString()))
         dao.saveSetting(AppSettingEntity("language", language))
     }
+    LaunchedEffect(area) {
+        if (online.isConfigured()) {
+            runCatching { online.fetchSupply(area) }.getOrDefault(emptyList()).forEach { event ->
+                dao.saveSupply(event)
+            }
+        }
+    }
 
     val scheme = if (dark) darkColorScheme(primary = RiderAqua, secondary = RiderAqua) else lightColorScheme(primary = RiderBlue, secondary = RiderAqua)
     MaterialTheme(colorScheme = scheme) {
