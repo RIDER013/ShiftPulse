@@ -52,6 +52,7 @@ private fun RiderWaterManagerApp() {
     var description by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
+        WaterSyncScheduler.enqueue(context)
         area = dao.getSetting("area") ?: area
         dark = dao.getSetting("dark") == "true"
         language = dao.getSetting("language") ?: "EN"
@@ -224,11 +225,14 @@ private fun RiderWaterManagerApp() {
                             if (isComplaint) {
                                 val item = ComplaintEntity(id, category, description.trim(), area)
                                 dao.saveComplaint(item)
-                                if (online.isConfigured()) runCatching { online.submitComplaint(item) }
-                                notice = "Complaint saved. Tracking ID: " + id
+                                dao.enqueueSync(SyncQueueEntity(id, "complaint", category, description.trim(), area))
+                                WaterSyncScheduler.enqueue(context)
+                                notice = "Complaint saved. Tracking ID: " + id + " • Cloud sync queued"
                             } else {
                                 dao.saveReport(CommunityReportEntity(id, category, description.trim(), area))
-                                notice = "Community report saved on this device."
+                                dao.enqueueSync(SyncQueueEntity(id, "report", category, description.trim(), area))
+                                WaterSyncScheduler.enqueue(context)
+                                notice = "Community report saved. Cloud sync queued."
                             }
                             description = ""
                             dialog = ""
