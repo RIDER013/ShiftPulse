@@ -5,6 +5,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val releaseStoreFile = providers.environmentVariable("RIDER_KEYSTORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("RIDER_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("RIDER_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("RIDER_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    .all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.rider.watermanager"
     compileSdk = 36
@@ -19,6 +26,24 @@ android {
         buildConfigField("String", "FIREBASE_APP_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_APP_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_APP_ID").orElse(""))}\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_PROJECT_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_PROJECT_ID").orElse(""))}\"")
         buildConfigField("String", "FIREBASE_SENDER_ID", "\"${providers.gradleProperty("RIDER_FIREBASE_SENDER_ID").orElse(providers.environmentVariable("RIDER_FIREBASE_SENDER_ID").orElse(""))}\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     buildFeatures {
