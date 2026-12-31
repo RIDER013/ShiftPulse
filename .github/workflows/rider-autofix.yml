@@ -166,11 +166,28 @@ jobs:
       - name: Validate Gemini AutoFix helper syntax
         run: python -m py_compile .github/scripts/rider-autofix-gemini.py
 
+      - name: Validate GitHub App credentials
+        env:
+          RIDER_APP_ID: ${{ secrets.RIDER_GITHUB_APP_ID || vars.RIDER_GITHUB_APP_ID }}
+          RIDER_APP_PRIVATE_KEY: ${{ secrets.RIDER_GITHUB_APP_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${RIDER_APP_ID:-}" ]]; then
+            echo "::error::RIDER_GITHUB_APP_ID is missing from repository Actions secrets or variables."
+            exit 1
+          fi
+          if [[ -z "${RIDER_APP_PRIVATE_KEY:-}" ]]; then
+            echo "::error::RIDER_GITHUB_APP_PRIVATE_KEY is missing from repository Actions secrets."
+            exit 1
+          fi
+          echo "GitHub App credential presence check passed."
+
       - name: Create scoped GitHub App read token
         id: repo_access
         uses: actions/create-github-app-token@v2
         with:
-          app-id: ${{ secrets.RIDER_GITHUB_APP_ID }}
+          app-id: ${{ secrets.RIDER_GITHUB_APP_ID || vars.RIDER_GITHUB_APP_ID }}
           private-key: ${{ secrets.RIDER_GITHUB_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Water-Manager-
