@@ -97,7 +97,7 @@ object WaterSyncScheduler {
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             "rider-water-manager-cloud-sync",
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             request
         )
     }
