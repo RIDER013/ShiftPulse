@@ -446,6 +446,7 @@ private fun RiderWaterManagerApp() {
                                     description = "",
                                     area = event.area,
                                     createdAt = event.updatedAt,
+                                    targetId = event.id,
                                     value = event.status,
                                     startsAt = event.startsAt,
                                     endsAt = event.endsAt,
