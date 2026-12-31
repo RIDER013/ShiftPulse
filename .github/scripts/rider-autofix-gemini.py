@@ -200,12 +200,24 @@ def main():
     if not source.is_dir():
         raise RuntimeError("The exact failing source worktree is unavailable.")
     logs = logs_context(Path(args.logs_dir))
+    policy_path = current / ".github" / "agents" / "rider-autofix.agent.md"
+    if not policy_path.is_file():
+        raise RuntimeError("RIDER AutoFix repair policy is missing; refusing an ungoverned repair.")
+    agent_policy = scrub(policy_path.read_text(encoding="utf-8", errors="replace"))
+    if not agent_policy.strip():
+        raise RuntimeError("RIDER AutoFix repair policy is empty; refusing an ungoverned repair.")
     repo_token = os.environ.get("GITHUB_READ_TOKEN", "").strip()
     repo_name = os.environ.get("GITHUB_REPOSITORY", "").strip()
     if not repo_token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
         raise RuntimeError("Scoped GitHub App read token or repository name is missing.")
     tool_executor = repository_tools(repo_name, repo_token)
     prompt = f"""RIDER AutoFix Android production repair.
+
+MANDATORY REPAIR POLICY (follow every applicable rule):
+{agent_policy}
+
+Repair objective: identify and correct the actual production root cause of the failed Android CI, not merely the AutoFix infrastructure. Trace the earliest causal failure, inspect related production code and tests, and make the smallest complete production fix. Do not claim success from a patch or targeted check alone. If this repair branch fails full Android CI, the next AutoFix run must use that new failure evidence to revise the diagnosis rather than repeat the same patch. Never weaken or bypass tests to obtain a pass.
+
 Source failed run: {args.source_run_id}
 Failing commit: {args.source_sha}
 Current main ref: main
