@@ -55,7 +55,7 @@ class WaterSyncWorker(
                         )
                         "supply" -> gateway.publishSupply(
                             SupplyEventEntity(
-                                id = queued.id,
+                                id = queued.targetId ?: queued.id,
                                 area = queued.area,
                                 status = queued.value ?: "Published",
                                 startsAt = queued.startsAt ?: error("Missing supply start"),
