@@ -1,0 +1,82 @@
+package com.rider.watermanager.data
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+
+class WaterSyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val database = WaterDatabase.get(applicationContext)
+        val dao = database.waterDao()
+        val gateway = WaterOnlineGateway(applicationContext)
+        if (!gateway.isConfigured()) return Result.success()
+
+        return try {
+            dao.pendingSyncItems().forEach { queued ->
+                try {
+                    when (queued.kind) {
+                        "complaint" -> gateway.submitComplaint(
+                            ComplaintEntity(
+                                id = queued.id,
+                                category = queued.category,
+                                description = queued.description,
+                                area = queued.area,
+                                createdAt = queued.createdAt
+                            )
+                        )
+                        "report" -> gateway.submitCommunityReport(
+                            CommunityReportEntity(
+                                id = queued.id,
+                                category = queued.category,
+                                description = queued.description,
+                                area = queued.area,
+                                createdAt = queued.createdAt
+                            )
+                        )
+                        else -> {
+                            dao.removeSync(queued.id)
+                            return@forEach
+                        }
+                    }
+                    dao.removeSync(queued.id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    dao.incrementSyncAttempt(queued.id)
+                    return Result.retry()
+                }
+            }
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+}
+
+object WaterSyncScheduler {
+    fun enqueue(context: Context) {
+        val request = OneTimeWorkRequestBuilder<WaterSyncWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "rider-water-manager-cloud-sync",
+            ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+}
