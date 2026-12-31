@@ -152,6 +152,15 @@ class WaterOnlineGateway(context: Context) {
         ).await()
     }
 
+    suspend fun registerDeviceToken(token: String) {
+        if (token.isBlank()) return
+        val store = firestore ?: return
+        val userId = requireUserId()
+        store.collection("deviceTokens").document(userId).set(
+            mapOf("userId" to userId, "token" to token, "updatedAt" to System.currentTimeMillis())
+        ).await()
+    }
+
     private suspend fun requireAdmin() {
         val user = auth?.currentUser ?: error("Administrator session expired.")
         val claims = user.getIdToken(true).await().claims
