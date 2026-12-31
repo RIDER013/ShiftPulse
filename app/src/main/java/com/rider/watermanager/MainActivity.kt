@@ -182,7 +182,7 @@ private fun RiderWaterManagerApp() {
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (adminMode) "Administrator authenticated" else "Administrator access", Modifier.weight(1f))
-                                if (adminMode) TextButton(onClick = { adminMode = false; notice = "Administrator signed out on this screen." }) { Text("Sign out") }
+                                if (adminMode) TextButton(onClick = { online.signOut(); adminMode = false; notice = "Administrator signed out." }) { Text("Sign out") }
                                 else Button(onClick = { dialog = "admin_login" }) { Text("Sign in") }
                             }
                         }
