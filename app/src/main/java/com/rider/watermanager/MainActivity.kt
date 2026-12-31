@@ -182,7 +182,13 @@ private fun RiderWaterManagerApp() {
                                     if (report.description.isNotBlank()) Text(report.description, fontSize = 13.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("Confirmations: " + report.confirmations, Modifier.weight(1f), color = RiderAqua, fontSize = 12.sp)
-                                        TextButton(onClick = { scope.launch { dao.confirmReport(report.id) } }) { Text("Confirm") }
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                dao.confirmReport(report.id)
+                                                if (online.isConfigured()) runCatching { online.confirmCommunityReport(report.id) }
+                                                notice = "Community report confirmation saved."
+                                            }
+                                        }) { Text("Confirm") }
                                     }
                                 }
                             }
