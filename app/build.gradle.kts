@@ -15,9 +15,16 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "1.1.0"
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${providers.gradleProperty(\"RIDER_FIREBASE_API_KEY\").orElse(\"\")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${providers.gradleProperty(\"RIDER_FIREBASE_APP_ID\").orElse(\"\")}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${providers.gradleProperty(\"RIDER_FIREBASE_PROJECT_ID\").orElse(\"\")}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${providers.gradleProperty(\"RIDER_FIREBASE_SENDER_ID\").orElse(\"\")}\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
