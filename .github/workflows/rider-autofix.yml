@@ -144,6 +144,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Set up Java 17 for Gradle 8.13 compatibility
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Bootstrap Gradle distribution
         uses: gradle/actions/setup-gradle@v4
         with:
