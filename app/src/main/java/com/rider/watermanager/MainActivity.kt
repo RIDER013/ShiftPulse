@@ -346,7 +346,7 @@ private fun RiderWaterManagerApp() {
                                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                                     Text(riderText("SCHEDULE PREVIEW", language), color = RiderAqua, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     Spacer(Modifier.height(12.dp))
-                                    val nextSupply = supplyEvents.firstOrNull()
+                                    val nextSupply = supplyEvents.firstOrNull { it.endsAt >= System.currentTimeMillis() }
                                     if (nextSupply != null) {
                                         Text(
                                             java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(nextSupply.startsAt)) +
