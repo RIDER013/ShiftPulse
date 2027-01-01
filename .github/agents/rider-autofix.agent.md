@@ -51,3 +51,16 @@ Report only observed facts:
 - repair commits/PR and verification runs;
 - signed release APK, debug APK, and source ZIP artifact status;
 - any remaining blocker and the exact next action.
+
+## Compact live build-monitor presentation
+- While monitoring a workflow run, keep the visible monitor content compact and ordered as three run sections: one immediately preceding run above, the active run in the center, and one immediately following/recent run below when such a run exists. Never invent a run that GitHub has not returned.
+- The active run section must contain exactly five concise text lines:
+  1. Run number and run ID, with current status.
+  2. Current job and step (or the latest completed step if no step is active).
+  3. Progress as completed/total jobs or steps, only when GitHub provides enough data to calculate it.
+  4. AutoFix state: not triggered, queued, running, succeeded, failed, or not applicable, based on observed workflow data.
+  5. Latest actionable error or latest successful milestone; use "No error reported" only when logs/status were actually checked.
+- The run section above and below the active run each use one concise line with run number, status, and short topic/summary. If no preceding or following run exists, omit that line rather than fabricate it.
+- Refresh the monitor from GitHub Actions run/job/step data. Clearly mark stale or unavailable data; do not present a guessed percentage or claim that an in-progress run is successful.
+- Keep this presentation read-only. Monitoring must not cancel, rerun, dispatch, merge, or otherwise change a workflow unless a separate explicit automation rule authorizes that action.
+- This is an agent-side monitoring and status-format requirement only. Do not add UI or runtime code to the Android application, and do not claim that an on-screen floating overlay exists unless a separate display client has actually been implemented and verified.
