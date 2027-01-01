@@ -320,7 +320,7 @@ jobs:
           fi
           git switch -c "$BRANCH"
           git diff --check
-          git add -- app/src/main app/build.gradle.kts app/proguard-rules.pro gradle build.gradle.kts settings.gradle.kts gradle.properties .github/workflows .github/scripts .github/agents
+          git add -- app/src/main app/src/test app/src/androidTest app/build.gradle.kts app/proguard-rules.pro gradle build.gradle.kts settings.gradle.kts gradle.properties .github/workflows .github/scripts .github/agents
           if git diff --cached --quiet; then
             echo "::error::Gemini reported a patch, but no allowed production changes are staged."
             exit 1
