@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-ci-${{ github.sha }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -55,6 +55,7 @@ jobs:
           RIDER_KEYSTORE_BASE64: ${{ secrets.RIDER_KEYSTORE_BASE64 }}
           RIDER_KEYSTORE_PASSWORD: ${{ secrets.RIDER_KEYSTORE_PASSWORD }}
           RIDER_KEY_ALIAS: ${{ secrets.RIDER_KEY_ALIAS }}
+          RIDER_KEY_PASSWORD: ${{ secrets.RIDER_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           set +x
@@ -77,6 +78,21 @@ jobs:
             echo "::error::Configured release key alias was not found in the validated keystore. No signing secret was changed."
             exit 1
           fi
+          [[ -n "${RIDER_KEY_PASSWORD:-}" ]] || { echo "::error::RIDER_KEY_PASSWORD is missing."; exit 1; }
+          SIGNING_CHECK_CSR="$RUNNER_TEMP/rider-signing-validation.csr"
+          trap 'rm -f "$SIGNING_CHECK_CSR"' EXIT
+          if ! keytool -certreq \
+            -alias "$RIDER_KEY_ALIAS" \
+            -keystore "$KEYSTORE" \
+            -storepass:env RIDER_KEYSTORE_PASSWORD \
+            -keypass:env RIDER_KEY_PASSWORD \
+            -file "$SIGNING_CHECK_CSR" \
+            -noprompt >/dev/null 2>&1; then
+            echo "::error::Release private-key password validation failed for the configured alias. No signing secret or keystore was changed."
+            exit 1
+          fi
+          test -s "$SIGNING_CHECK_CSR" || { echo "::error::Private-key validation did not produce the expected check file."; exit 1; }
+          rm -f "$SIGNING_CHECK_CSR"
           {
             echo "RIDER_KEYSTORE_FILE=$KEYSTORE"
             echo "RIDER_KEYSTORE_TYPE=$KEYSTORE_TYPE"
