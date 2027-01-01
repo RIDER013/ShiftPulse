@@ -238,8 +238,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${GEMINI_API_KEY:-}" ]]; then
-            echo "::error::Repository Actions secret GEMINI_API_KEY is not configured. Diagnostic artifact has already been uploaded."
+          if [[ -z "${GEMINI_API_KEY_1:-}${GEMINI_API_KEY_2:-}${GEMINI_API_KEY_3:-}${GEMINI_API_KEY:-}" ]]; then
+            echo "::error::No Gemini API key is configured. Add GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, or GEMINI_API_KEY."
             exit 1
           fi
           set +e
