@@ -1,4 +1,4 @@
-name: Publish RIDER Build Monitor
+name: Package RIDER Build Monitor
 
 on:
   push:
@@ -10,34 +10,27 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: rider-build-monitor-pages
+  group: rider-build-monitor-package
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  package:
+    name: Package draggable live monitor
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Prepare monitor site
+      - name: Validate monitor HTML
         run: |
-          mkdir -p _site
-          cp build-monitor.html _site/index.html
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          test -s build-monitor.html
+          grep -q 'RIDER LIVE BUILD MONITOR' build-monitor.html
+          grep -q 'setInterval(update,20000)' build-monitor.html
+      - name: Upload monitor for PC and phone
+        uses: actions/upload-artifact@v4
         with:
-          path: _site
-      - name: Deploy monitor
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: RIDER-Live-Build-Monitor
+          path: build-monitor.html
+          if-no-files-found: error
+          retention-days: 90
