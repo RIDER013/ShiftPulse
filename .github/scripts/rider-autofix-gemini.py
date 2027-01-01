@@ -222,6 +222,10 @@ def gemini_post(payload, model, api_keys, label):
                 if exc.code not in {429, 500, 502, 503, 504}:
                     raise RuntimeError(f"{label} HTTP {exc.code}: {detail}")
                 if retry_number >= 8:
+                    last_error = f"HTTP {exc.code} persisted after 8 retries on configured key {key_index + 1}"
+                    if exc.code in {502, 503, 504} and key_index + 1 < len(api_keys):
+                        print(f"{label}: HTTP {exc.code} persisted; switching to configured fallback key {key_index + 2}.", flush=True)
+                        break
                     raise RuntimeError(f"{label} HTTP {exc.code} persisted after 8 bounded retries: {detail}")
                 delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
                 retry_number += 1
