@@ -24,7 +24,7 @@ main{padding:10px 12px 12px}.line{padding:5px 0;border-bottom:1px solid #ffffff1
 <div class="line" id="l5">5. Latest: loading…</div>
 </main>
 <div class="neighbor" id="next">Next run: waiting…</div>
-<div class="foot"><span id="updated">Connecting to GitHub…</span><span>Auto refresh: 20s</span></div>
+<div class="foot"><span id="updated">Connecting to GitHub…</span><span>Auto refresh: 2 min</span></div>
 </section>
 <button id="restore" type="button">RIDER Monitor</button>
 <script>
@@ -76,6 +76,6 @@ main{padding:10px 12px 12px}.line{padding:5px 0;border-bottom:1px solid #ffffff1
  $('drag').addEventListener('pointermove',e=>{if(!drag)return;panel.style.left=Math.max(0,Math.min(innerWidth-panel.offsetWidth,e.clientX-drag.x))+'px';panel.style.top=Math.max(0,Math.min(innerHeight-50,e.clientY-drag.y))+'px';panel.style.right='auto';panel.style.bottom='auto'});
  const stop=()=>drag=null;$('drag').addEventListener('pointerup',stop);$('drag').addEventListener('pointercancel',stop);
  $('drag').addEventListener('dblclick',e=>{if(e.target.closest('button'))return;panel.classList.add('hidden');$('restore').style.display='block'});
- update();timer=setInterval(update,20000);
+ update();timer=setInterval(update,120000);
 })();
 </script></body></html>
