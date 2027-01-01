@@ -186,6 +186,54 @@ def safe_path(path):
     return not path.startswith("/") and ".." not in p.parts and "\\" not in path and (path.startswith(ALLOWED_PREFIXES) or path in ALLOWED_FILES)
 
 
+
+def gemini_post(payload, model, api_keys, label):
+    """Call Gemini with bounded retries; rotate keys only when quota is exhausted."""
+    retry_delays = (30, 60, 120, 180, 300)
+    last_error = None
+    for key_index, key in enumerate(api_keys):
+        retry_number = 0
+        while True:
+            request = urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json", "x-goog-api-key": key},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=240) as response:
+                    if key_index:
+                        print(f"{label}: using configured fallback key {key_index + 1}.", flush=True)
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
+                quota_exhausted = exc.code == 429 and bool(re.search(
+                    r"quota|requests per day|daily limit|per.?day limit|resource exhausted",
+                    detail, re.I
+                ))
+                if quota_exhausted:
+                    last_error = f"HTTP 429 quota exhausted on configured key {key_index + 1}"
+                    if key_index + 1 < len(api_keys):
+                        print(f"{label}: quota exhausted; switching to configured fallback key {key_index + 2}.", flush=True)
+                        break
+                    raise RuntimeError(f"{label}: all configured Gemini keys exhausted their quota. Add a valid key or wait for quota reset.")
+                if exc.code not in {429, 500, 502, 503, 504}:
+                    raise RuntimeError(f"{label} HTTP {exc.code}: {detail}")
+                if retry_number >= 8:
+                    raise RuntimeError(f"{label} HTTP {exc.code} persisted after 8 bounded retries: {detail}")
+                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
+                retry_number += 1
+                print(f"{label} HTTP {exc.code}; retry {retry_number}/8 in {delay}s.", flush=True)
+                time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if retry_number >= 8:
+                    raise RuntimeError(f"{label} network/timeout failure persisted after 8 bounded retries: {type(exc).__name__}")
+                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
+                retry_number += 1
+                print(f"{label} network/timeout error; retry {retry_number}/8 in {delay}s: {type(exc).__name__}.", flush=True)
+                time.sleep(delay)
+    raise RuntimeError(f"{label}: no configured Gemini key could complete the request. {last_error or ''}")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source-run-id", required=True)
@@ -194,9 +242,13 @@ def main():
     ap.add_argument("--logs-dir", required=True)
     ap.add_argument("--report-out", required=True)
     args = ap.parse_args()
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY is not configured as a repository Actions secret.")
+    api_keys = []
+    for name in ("GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY"):
+        value = os.environ.get(name, "").strip()
+        if value and value not in api_keys:
+            api_keys.append(value)
+    if not api_keys:
+        raise RuntimeError("Configure at least one Gemini key in GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, or GEMINI_API_KEY.")
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     source = Path(args.source_dir).resolve()
     current = Path.cwd().resolve()
@@ -296,34 +348,7 @@ DIAGNOSTIC LOGS:
             "toolConfig": {"functionCallingConfig": {"mode": "AUTO"}},
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 24000, "responseMimeType": "application/json", "responseSchema": schema},
         }
-        request = urllib.request.Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json", "x-goog-api-key": key},
-            method="POST",
-        )
-        while True:
-            try:
-                with urllib.request.urlopen(request, timeout=240) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-                break
-            except urllib.error.HTTPError as exc:
-                detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
-                if exc.code not in {429, 500, 502, 503, 504}:
-                    raise RuntimeError(f"Gemini API HTTP {exc.code}: {detail}")
-                if retry_number >= 8:
-                    raise RuntimeError(f"Gemini API HTTP {exc.code} persisted after 8 bounded retries: {detail}")
-                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
-                retry_number += 1
-                print(f"Gemini API HTTP {exc.code}; retry {retry_number}/8 in {delay}s.", flush=True)
-                time.sleep(delay)
-            except (urllib.error.URLError, TimeoutError) as exc:
-                if retry_number >= 8:
-                    raise RuntimeError(f"Gemini API network/timeout failure persisted after 8 bounded retries: {type(exc).__name__}")
-                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
-                retry_number += 1
-                print(f"Gemini API network/timeout error; retry {retry_number}/8 in {delay}s: {type(exc).__name__}.", flush=True)
-                time.sleep(delay)
+        result = gemini_post(payload, model, api_keys, "Gemini API")
         candidates = (result or {}).get("candidates", [])
         if not candidates:
             raise RuntimeError("Gemini returned no candidate response.")
@@ -390,34 +415,7 @@ DIAGNOSTIC LOGS:
                 "responseSchema": schema,
             },
         }
-        retry_request = urllib.request.Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            data=json.dumps(retry_payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json", "x-goog-api-key": key},
-            method="POST",
-        )
-        while True:
-            try:
-                with urllib.request.urlopen(retry_request, timeout=240) as response:
-                    retry_result = json.loads(response.read().decode("utf-8"))
-                break
-            except urllib.error.HTTPError as exc:
-                detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
-                if exc.code not in {429, 500, 502, 503, 504}:
-                    raise RuntimeError(f"Gemini re-review API HTTP {exc.code}: {detail}")
-                if retry_number >= 8:
-                    raise RuntimeError(f"Gemini re-review HTTP {exc.code} persisted after 8 bounded retries: {detail}")
-                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
-                retry_number += 1
-                print(f"Gemini re-review HTTP {exc.code}; retry {retry_number}/8 in {delay}s.", flush=True)
-                time.sleep(delay)
-            except (urllib.error.URLError, TimeoutError) as exc:
-                if retry_number >= 8:
-                    raise RuntimeError(f"Gemini re-review network/timeout failure persisted after 8 bounded retries: {type(exc).__name__}")
-                delay = retry_delays[min(retry_number, len(retry_delays) - 1)]
-                retry_number += 1
-                print(f"Gemini re-review network/timeout error; retry {retry_number}/8 in {delay}s: {type(exc).__name__}.", flush=True)
-                time.sleep(delay)
+        retry_result = gemini_post(retry_payload, model, api_keys, "Gemini re-review API")
         retry_candidates = (retry_result or {}).get("candidates", [])
         if not retry_candidates:
             raise RuntimeError("Gemini re-review returned no candidate response.")
