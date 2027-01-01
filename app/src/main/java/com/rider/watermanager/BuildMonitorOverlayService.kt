@@ -1,6 +1,9 @@
 package com.rider.watermanager
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -39,6 +42,28 @@ class BuildMonitorOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        val channelId = "rider_build_monitor"
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel(channelId, "RIDER Build Monitor", NotificationManager.IMPORTANCE_LOW))
+        }
+        val notification = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, channelId)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("RIDER Live Build Monitor")
+                .setContentText("Floating GitHub Actions status is active")
+                .setOngoing(true)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("RIDER Live Build Monitor")
+                .setContentText("Floating GitHub Actions status is active")
+                .setOngoing(true)
+                .build()
+        }
+        startForeground(77, notification)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val view = TextView(this).apply {
             text = "RIDER LIVE BUILD MONITOR\nLoading GitHub Actions…\nDrag from this panel • Double-tap to close"
