@@ -10,6 +10,11 @@ on:
         description: "Failed Android CI run ID from a push to main"
         required: true
         type: string
+      restart_count:
+        description: "Internal bounded AutoFix restart counter"
+        required: false
+        default: "0"
+        type: string
 
 permissions:
   actions: write
@@ -196,12 +201,33 @@ jobs:
           permission-pull-requests: write
           permission-secrets: write
 
+      - name: Retry GitHub App token creation after a token creation error
+        if: steps.repo_access.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "Initial GitHub App token creation failed; retrying once in 2 minutes."
+          sleep 120
+
+      - name: Create replacement GitHub App token after initial creation failure
+        id: repo_access_retry
+        if: steps.repo_access.outcome == 'failure'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RIDER_GITHUB_APP_ID || vars.RIDER_GITHUB_APP_ID }}
+          private-key: ${{ secrets.RIDER_GITHUB_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Water-Manager-
+          permission-contents: write
+          permission-actions: write
+          permission-pull-requests: write
+          permission-secrets: write
+
       - name: Ask Gemini Free Tier to diagnose and prepare a guarded patch
         id: gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.8-flash
-          GITHUB_READ_TOKEN: ${{ steps.repo_access.outputs.token }}
+          GITHUB_READ_TOKEN: ${{ steps.repo_access_retry.outputs.token || steps.repo_access.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
           SOURCE_HEAD_SHA: ${{ steps.source.outputs.head_sha }}
@@ -229,17 +255,30 @@ jobs:
           fi
           exit "$GEMINI_EXIT"
 
-      - name: Continue AutoFix in a fresh run before GitHub's job limit
-        if: steps.gemini.outputs.relaunch == 'true'
+      - name: Continue AutoFix in a fresh run after a 2-minute pause
+        if: always() && steps.gemini.outputs.relaunch == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+          RESTART_COUNT: ${{ inputs.restart_count || '0' }}
         shell: bash
         run: |
           set -euo pipefail
-          gh workflow run rider-autofix.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-            --field "run_id=$SOURCE_RUN_ID"
-          echo "A fresh AutoFix run was queued for source run $SOURCE_RUN_ID."
+          if ! [[ "$RESTART_COUNT" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid AutoFix restart counter."
+            exit 1
+          fi
+          if (( RESTART_COUNT >= 5 )); then
+            echo "::error::AutoFix reached its five-restart safety limit; stopping to prevent an endless workflow loop."
+            exit 1
+          fi
+          NEXT_RESTART=$((RESTART_COUNT + 1))
+          echo "Gemini did not finish within its retry window. Waiting 120 seconds before AutoFix restart $NEXT_RESTART/5."
+          sleep 120
+          gh workflow run rider-autofix.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            --field "run_id=$SOURCE_RUN_ID" \
+            --field "restart_count=$NEXT_RESTART"
+          echo "A fresh AutoFix run was queued for source run $SOURCE_RUN_ID (restart $NEXT_RESTART/5)."
 
       - name: Verify proposed production repair
         id: verify
