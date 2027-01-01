@@ -1,9 +1,6 @@
 name: RIDER AutoFix (Gemini Free)
 
 on:
-  workflow_run:
-    workflows: ["Android CI"]
-    types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
@@ -29,14 +26,7 @@ concurrency:
 jobs:
   repair:
     name: Collect evidence and prepare Gemini repair PR
-    if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'failure' &&
-       ((github.event.workflow_run.event == 'push' &&
-         github.event.workflow_run.head_branch == 'main') ||
-        (github.event.workflow_run.event == 'workflow_dispatch' &&
-         startsWith(github.event.workflow_run.head_branch, 'rider-autofix/')))) ||
-      github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # GitHub-hosted jobs have a six-hour maximum; retries continue until success or this limit.
     timeout-minutes: 360
@@ -403,26 +393,4 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Squash-merge the verified repair PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          PR_NUMBER="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$SOURCE_BRANCH" --state open --json number --jq '.[0].number // empty')"
-          if [[ -z "$PR_NUMBER" ]]; then
-            echo "::error::No open AutoFix PR found for successful repair branch $SOURCE_BRANCH."
-            exit 1
-          fi
-          # The workflow_dispatch CI success is not enough; all PR-head checks must pass.
-          gh pr checks "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --watch --fail-fast
-          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash
-          echo "Automatic squash merge completed for PR #$PR_NUMBER after successful full Android CI."
-          {
-            echo "## RIDER AutoFix automatic merge"
-            echo "- Android CI: successful"
-            echo "- Repair branch: $SOURCE_BRANCH"
-            echo "- Pull request: #$PR_NUMBER"
-            echo "- Automatic squash merge: completed"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Squash-
