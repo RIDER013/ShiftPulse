@@ -155,11 +155,26 @@ jobs:
           disable-linux-hw-accel: false
           emulator-boot-timeout: 900
           script: |
+            set -euo pipefail
+            mkdir -p emulator-test-results
+            trap 'adb logcat -d > emulator-test-results/emulator-logcat.txt 2>&1 || true' EXIT
             ./gradlew --no-daemon --warning-mode all :app:connectedDebugAndroidTest
             adb install -r app/build/outputs/apk/release/app-release.apk
+            adb shell am force-stop com.rider.watermanager
             adb shell monkey -p com.rider.watermanager 1
             sleep 5
             adb shell pidof com.rider.watermanager
+      - name: Upload emulator test reports and device logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-water-manager-emulator-diagnostics
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            emulator-test-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Package marketplace source ZIP
         shell: bash
         run: |
