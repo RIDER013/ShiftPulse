@@ -13,6 +13,9 @@ on:
         required: false
         default: "0"
         type: string
+  workflow_run:
+    workflows: ["Android CI"]
+    types: [completed]
 
 permissions:
   actions: write
@@ -392,5 +395,31 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      checks: read
     steps:
-      - name: Squash-
+      - name: Find matching AutoFix pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPAIR_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PR_NUMBER="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head "$REPAIR_BRANCH" --json number --jq '.[0].number // empty')"
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No open AutoFix PR found for $REPAIR_BRANCH; nothing to merge."
+            exit 0
+          fi
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Confirm PR checks and squash-merge
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh pr checks "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --fail-fast
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
+          echo "AutoFix PR #$PR_NUMBER merged after successful Android CI and PR checks."
