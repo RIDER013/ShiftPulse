@@ -207,8 +207,10 @@ def gemini_post(payload, model, api_keys, label):
                     return json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 detail = scrub(exc.read().decode("utf-8", errors="replace"))[:1200]
+                # Only rotate keys for an explicitly daily quota. Per-minute/token
+                # 429 limits are transient and must use the bounded retry path below.
                 quota_exhausted = exc.code == 429 and bool(re.search(
-                    r"quota|requests per day|daily limit|per.?day limit|resource exhausted",
+                    r"per.?day|daily",
                     detail, re.I
                 ))
                 if quota_exhausted:
