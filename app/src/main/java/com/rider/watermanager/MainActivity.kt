@@ -441,7 +441,7 @@ private fun RiderWaterManagerApp() {
                                 if (!Settings.canDrawOverlays(context)) {
                                     context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
                                 } else {
-                                    ContextCompat.startForegroundService(context, Intent(context, BuildMonitorOverlayService::class.java))
+                                    context.startService(Intent(context, BuildMonitorOverlayService::class.java))
                                 }
                             }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Start floating live build monitor")
