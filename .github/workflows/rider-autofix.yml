@@ -230,6 +230,13 @@ jobs:
           GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          GEMINI_API_KEY_10: ${{ secrets.GEMINI_API_KEY_10 }}
           GEMINI_MODEL: gemini-3.8-flash
           GITHUB_READ_TOKEN: ${{ steps.repo_access_retry.outputs.token || steps.repo_access.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -239,8 +246,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${GEMINI_API_KEY_1:-}${GEMINI_API_KEY_2:-}${GEMINI_API_KEY_3:-}${GEMINI_API_KEY:-}" ]]; then
-            echo "::error::No Gemini API key is configured. Add GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, or GEMINI_API_KEY."
+          if [[ -z "${GEMINI_API_KEY_1:-}${GEMINI_API_KEY_2:-}${GEMINI_API_KEY_3:-}${GEMINI_API_KEY_4:-}${GEMINI_API_KEY_5:-}${GEMINI_API_KEY_6:-}${GEMINI_API_KEY_7:-}${GEMINI_API_KEY_8:-}${GEMINI_API_KEY_9:-}${GEMINI_API_KEY_10:-}${GEMINI_API_KEY:-}" ]]; then
+            echo "::error::No Gemini API key is configured. Add GEMINI_API_KEY_1 through GEMINI_API_KEY_10, or GEMINI_API_KEY."
             exit 1
           fi
           set +e
