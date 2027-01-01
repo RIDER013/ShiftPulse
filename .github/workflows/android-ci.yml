@@ -49,22 +49,33 @@ jobs:
         run: ./gradlew --no-daemon --warning-mode all :app:lintRelease
       - name: Assemble debug APK
         run: ./gradlew --no-daemon --warning-mode all :app:assembleDebug
-      - name: Prepare release signing inputs
+      - name: Prepare and validate release signing inputs
         shell: bash
         env:
           RIDER_KEYSTORE_BASE64: ${{ secrets.RIDER_KEYSTORE_BASE64 }}
+          RIDER_KEYSTORE_PASSWORD: ${{ secrets.RIDER_KEYSTORE_PASSWORD }}
+          RIDER_KEY_ALIAS: ${{ secrets.RIDER_KEY_ALIAS }}
         run: |
           set -euo pipefail
           set +x
           KEYSTORE="$RUNNER_TEMP/rider-release-keystore"
+          [[ -n "${RIDER_KEYSTORE_BASE64:-}" ]] || { echo "::error::RIDER_KEYSTORE_BASE64 is missing."; exit 1; }
+          [[ -n "${RIDER_KEYSTORE_PASSWORD:-}" ]] || { echo "::error::RIDER_KEYSTORE_PASSWORD is missing."; exit 1; }
+          [[ -n "${RIDER_KEY_ALIAS:-}" ]] || { echo "::error::RIDER_KEY_ALIAS is missing."; exit 1; }
           printf '%s' "$RIDER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          test -s "$KEYSTORE"
-          # Determine the keystore container type only; password and alias validation
-          # belongs to the separate Keystore Quick Check workflow.
+          test -s "$KEYSTORE" || { echo "::error::Decoded release keystore is empty."; exit 1; }
           if head -c 4 "$KEYSTORE" | od -An -tx1 | tr -d ' \n' | grep -qi '^feedfeed$'; then
             KEYSTORE_TYPE=JKS
           else
             KEYSTORE_TYPE=PKCS12
+          fi
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env RIDER_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+            echo "::error::Release keystore store password is invalid for the configured keystore. No signing secret was changed."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$KEYSTORE" -storepass:env RIDER_KEYSTORE_PASSWORD -alias "$RIDER_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Configured release key alias was not found in the validated keystore. No signing secret was changed."
+            exit 1
           fi
           {
             echo "RIDER_KEYSTORE_FILE=$KEYSTORE"
