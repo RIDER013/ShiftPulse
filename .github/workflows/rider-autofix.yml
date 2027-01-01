@@ -316,7 +316,8 @@ jobs:
           fi
           git switch -c "$BRANCH"
           git diff --check
-          git add -- app/src/main app/src/test app/src/androidTest app/build.gradle.kts app/proguard-rules.pro gradle build.gradle.kts settings.gradle.kts gradle.properties .github/workflows .github/scripts .github/agents
+          # Stage only files changed by Gemini's validated patch; avoid unrelated runner files.
+          git diff --name-only -z | xargs -0 -r git add --
           if git diff --cached --quiet; then
             echo "::error::Gemini reported a patch, but no allowed production changes are staged."
             exit 1
