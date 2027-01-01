@@ -2,6 +2,9 @@ package com.rider.watermanager
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -433,6 +436,17 @@ private fun RiderWaterManagerApp() {
                         item { Row(verticalAlignment = Alignment.CenterVertically) { Text(riderText("Dark theme", language), Modifier.weight(1f)); Switch(dark, onCheckedChange = { dark = it }) } }
                         item { Text(riderText("Language", language), fontWeight = FontWeight.Bold) }
                         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("EN", "MR", "HI").forEach { code -> FilterChip(selected = language == code, onClick = { language = code }, label = { Text(code) }) } } }
+                        item {
+                            OutlinedButton(onClick = {
+                                if (!Settings.canDrawOverlays(context)) {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                                } else {
+                                    ContextCompat.startForegroundService(context, Intent(context, BuildMonitorOverlayService::class.java))
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Start floating live build monitor")
+                            }
+                        }
                         item {
                             OutlinedButton(onClick = {
                                 if (Build.VERSION.SDK_INT >= 33) {
