@@ -1,6 +1,10 @@
 name: RIDER AutoFix (Gemini Free)
 
 on:
+  workflow_run:
+    workflows: ["Android CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       run_id:
@@ -26,7 +30,7 @@ concurrency:
 jobs:
   repair:
     name: Collect evidence and prepare Gemini repair PR
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     # GitHub-hosted jobs have a six-hour maximum; retries continue until success or this limit.
     timeout-minutes: 360
