@@ -245,12 +245,12 @@ def main():
     ap.add_argument("--report-out", required=True)
     args = ap.parse_args()
     api_keys = []
-    for name in ("GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY"):
+    for name in (*[f"GEMINI_API_KEY_{i}" for i in range(1, 11)], "GEMINI_API_KEY"):
         value = os.environ.get(name, "").strip()
         if value and value not in api_keys:
             api_keys.append(value)
     if not api_keys:
-        raise RuntimeError("Configure at least one Gemini key in GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, or GEMINI_API_KEY.")
+        raise RuntimeError("Configure at least one Gemini key in GEMINI_API_KEY_1 through GEMINI_API_KEY_10, or GEMINI_API_KEY.")
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     source = Path(args.source_dir).resolve()
     current = Path.cwd().resolve()
